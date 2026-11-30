@@ -1,0 +1,150 @@
+# The observability module's manifest for quality-sdk (decisions 0002, 0009
+# and 0019): Grafana with Loki (logs), Mimir (metrics) and Alloy (their
+# collector, on every machine). Its version is the module's one version
+# source: a release tag is `v` + this version.
+name: observability
+version: 0.1.0
+
+# Served at /grafana on the installation's web entry point: the agent writes
+# Traefik's route to the `grafana` service, reached on data-quality-edge as
+# observability-grafana (compose.yml).
+route:
+  path: /grafana
+  service: grafana
+  port: 3000
+
+# Grafana signs people in itself, with the core's OIDC provider.
+auth: oidc
+
+menu:
+  label:
+    en: Monitoring
+    es: Monitorización
+  path:
+    en: /grafana/
+    es: /grafana/
+  requires: observability:View
+
+# Grafana's role is the highest of the `grafana_role` claim's values
+# (compose.yml, GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH); none refuses.
+oidc:
+  people:
+    redirect_paths: [/grafana/login/generic_oauth]
+    logout_paths: [/grafana/login]
+    alg: ES256
+    role_claim:
+      name: grafana_role
+      values:
+        Viewer: observability:View
+        Editor: observability:Edit
+        Admin: observability:Administer
+
+# The core's machine charts read Mimir at https://<host-prefix>.<internal>
+# <query-path> with the master's `app` certificate, through the gate.
+provides:
+  capabilities:
+    - name: metrics
+      version: 1
+      protocols: [prometheus-query, prometheus-remote-write, mtls-gate]
+      properties:
+        host-prefix: mimir
+        query-path: /prometheus
+
+# Loki's chunks and Mimir's blocks are in two stores of the lake, each a
+# bucket of its own with one user limited to it: the agent issues the keys
+# (lake-store-<name>-access-key, -secret-key in secrets/) and writes the
+# buckets as QD_LAKE_STORE_LOGS and QD_LAKE_STORE_METRICS, the gate as
+# QD_LAKE_GATE.
+requires:
+  capabilities:
+    - name: lake
+      version: 1
+      protocols: [s3, mtls-gate]
+      stores: [logs, metrics]
+
+# Alloy runs on every approved machine, whatever its role, as the Compose
+# project `observability`; on the master with the module's other services.
+topology:
+  every_machine:
+    services: [alloy]
+
+# The core's Traefik passes TLS for mimir.<internal> and loki.<internal>
+# through to the module's gate.
+internal_hosts:
+  - { prefix: mimir, service: gate, port: 8443 }
+  - { prefix: loki, service: gate, port: 8444 }
+
+# Every service runs as uid 10001, which owns the secrets and the module's
+# copy of the master's machine certificate.
+secrets:
+  uid: 10001
+  generate:
+    # Encrypts the secrets in Grafana's own database.
+    - name: grafana-secret-key
+      critical: true
+    # The emergency admin, only through /grafana/login?disableAutoLogin=true.
+    - name: grafana-admin-password
+      critical: true
+    # The basic auth of Grafana's /metrics, which Alloy sends.
+    - name: metrics-password
+      critical: false
+
+data:
+  volumes:
+    # Grafana's SQLite: preferences, silences, annotations, alert state and
+    # contact points' secure settings. Users come back at sign-in;
+    # dashboards and rules from files.
+    - name: grafana-data
+      service: grafana
+      path: /var/lib/grafana
+      critical: true
+    # Write-ahead logs and working files only: the logs and metrics are in
+    # the lake's stores.
+    - name: loki-data
+      service: loki
+      path: /loki
+      critical: false
+    - name: mimir-data
+      service: mimir
+      path: /data
+      critical: false
+    - name: alloy-data
+      service: alloy
+      path: /var/lib/alloy/data
+      critical: false
+
+# `prepare` runs at install and at every update, then ends (compose.yml).
+health:
+  services: [grafana, loki, mimir, alloy, gate]
+  oneshot: [prepare]
+
+permissions:
+  actions:
+    - name: observability:View
+      description:
+        en: See dashboards and alerts
+        es: Ver paneles y alertas
+    - name: observability:Edit
+      description:
+        en: Explore logs and metrics
+        es: Explorar registros y métricas
+    - name: observability:Administer
+      description:
+        en: Administer Grafana
+        es: Administrar Grafana
+  policies:
+    - name: observability:Viewers
+      description:
+        en: Monitoring viewers
+        es: Lectores de la monitorización
+      actions: [observability:View]
+    - name: observability:Editors
+      description:
+        en: Monitoring editors
+        es: Editores de la monitorización
+      actions: [observability:View, observability:Edit]
+    - name: observability:Administrators
+      description:
+        en: Monitoring administrators
+        es: Administradores de la monitorización
+      actions: [observability:View, observability:Edit, observability:Administer]

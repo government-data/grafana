@@ -1,0 +1,9 @@
+# Secrets, environment and local state never enter the repository.
+.env
+*.env
+secrets/
+*.key
+*.pem
+dist/
+node_modules/
+tools/manifest/target/
