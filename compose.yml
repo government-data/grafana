@@ -1,0 +1,311 @@
+# The observability module's compose (decision 0019), run by quality-sdk's
+# update agent as the project `observability` on the master:
+#
+#   docker compose --project-name observability \
+#     --project-directory /opt/quality-data/observability/current \
+#     --file /opt/quality-data/observability/current/compose.yml \
+#     --env-file /opt/quality-data/observability/.env up -d --no-build --wait
+#
+# and, for `alloy` alone (module.yaml's topology.every_machine), by the core's
+# node agent on every other approved machine, with that machine's values.
+#
+# Every image comes from the signed index, by digest, mirrored into this
+# module's ECR repositories by a person (quality-sdk tools/mirror-image.sh);
+# none is built and nothing is pulled from Docker Hub:
+#   IMAGE_GRAFANA  quality-data/observability/grafana  grafana/grafana:13.2.5
+#                  sha256:9f7aa1e1e3246aade5792d35a738049f7f32f89cd51d1956cf426a4e86268a84
+#   IMAGE_LOKI     quality-data/observability/loki     grafana/loki:3.7.9
+#                  sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
+#   IMAGE_MIMIR    quality-data/observability/mimir    grafana/mimir:3.2.4
+#                  sha256:e4ff85d922c7c0a5131576d2659a1b98b3abfd73c92448dccf8ad3a6049a7ed8
+#   IMAGE_ALLOY    quality-data/observability/alloy    grafana/alloy:v1.21.3
+#                  sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+#   IMAGE_GATE     quality-data/observability/gate     traefik:v3.6.25 (the core's)
+#                  sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+# Their configuration is files of this package, bind mounted read-only.
+#
+# - `grafana` under /grafana, reached by the core's Traefik on the edge
+#   network as observability-grafana (module.yaml's route); it reads Loki
+#   and Mimir over plain HTTP on the module's own network, which nothing
+#   else joins (decision 0019, Open 6).
+# - `loki` and `mimir`, monolithic, keep their data in the lake's stores
+#   (QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS), reached through the lake's
+#   gate (QD_LAKE_GATE) with the module's copy of the master's machine
+#   certificate. Their configuration, with the stores' keys, is written by
+#   `prepare` (config/prepare.sh): the images have no shell and read their
+#   keys only from their configuration.
+# - `gate`, Traefik: every machine's push to mimir.<internal> and
+#   loki.<internal>, which the core's Traefik passes through
+#   (module.yaml's internal_hosts) to observability-gate:8443 and :8444;
+#   Mimir's reads for role `app` alone (config/gate/gate.yml).
+# - `alloy` on every machine: host metrics, every compose container's logs
+#   and the metrics of containers labelled qd.metrics.port (config/alloy).
+#
+# Every service runs as uid 10001 (module.yaml's secrets.uid), which owns
+# the secrets and the machine copy; `prepare` alone runs as root, to give
+# uid 10001 Mimir's volume and its keys' files, and then ends.
+#
+# The agent's .env: IMAGE_*, QD_SECRETS_DIR, QD_MACHINE_DIR, QD_CORE_NAME,
+# QD_OIDC_ISSUER, QD_OIDC_HOST, QD_OIDC_PEOPLE_CLIENT_ID, QD_LAKE_NAME,
+# QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS. On another
+# machine the node agent's: IMAGE_*, QD_MACHINE_DIR, QD_MACHINE_NAME,
+# QD_CORE_NAME, QD_CORE_ADDR. So nothing outside `alloy` is required at
+# interpolation (`:?`): each service checks its own values when it starts.
+#
+# Set by a person in the .env (the agent keeps unknown lines), optional:
+#   GRAFANA_ALERT_EMAILS          the alerts' mailboxes, separated by `;`
+#   GF_SMTP_ENABLED=true, GF_SMTP_HOST (host:port), GF_SMTP_USER,
+#   GF_SMTP_FROM_ADDRESS          Grafana's own SMTP (STARTTLS required)
+#   GRAFANA_SMTP_PASSWORD_FILE    the SMTP password's file, the module's
+#                                 secrets/smtp-password
+#   GRAFANA_SMTP_CA_FILE          the mail server's CA, unless public
+#   QD_WEB_CA_FILE                the web entry point's CA, unless public
+#   MIMIR_RETENTION (395d)        how long the metrics stay in the lake
+#   QD_DOCKER_GID                 the Docker socket's group on this host
+# Without GRAFANA_ALERT_EMAILS or GF_SMTP_ENABLED=true the mail contact
+# point is not provisioned and only the webhook runs.
+name: observability
+
+networks:
+  edge:
+    name: data-quality-edge
+    external: true
+  # Grafana, Loki, Mimir and the gate alone.
+  observability: {}
+
+volumes:
+  grafana-data: {}
+  loki-data: {}
+  mimir-data: {}
+  alloy-data: {}
+  # Loki's and Mimir's configuration with their stores' keys, written by
+  # `prepare` at every start of the module, readable by uid 10001 alone.
+  store-config: {}
+
+secrets:
+  grafana-secret-key:
+    file: ${QD_SECRETS_DIR:-./secrets}/grafana-secret-key
+  grafana-admin-password:
+    file: ${QD_SECRETS_DIR:-./secrets}/grafana-admin-password
+  metrics-password:
+    file: ${QD_SECRETS_DIR:-./secrets}/metrics-password
+  oidc-people-secret:
+    file: ${QD_SECRETS_DIR:-./secrets}/oidc-people-secret
+  lake-store-logs-access-key:
+    file: ${QD_SECRETS_DIR:-./secrets}/lake-store-logs-access-key
+  lake-store-logs-secret-key:
+    file: ${QD_SECRETS_DIR:-./secrets}/lake-store-logs-secret-key
+  lake-store-metrics-access-key:
+    file: ${QD_SECRETS_DIR:-./secrets}/lake-store-metrics-access-key
+  lake-store-metrics-secret-key:
+    file: ${QD_SECRETS_DIR:-./secrets}/lake-store-metrics-secret-key
+
+x-hardened: &hardened
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  prepare:
+    image: ${IMAGE_GATE:?set IMAGE_GATE to the gate's image by digest}
+    restart: "no"
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["/etc/qd/prepare.sh"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      QD_LAKE_STORE_LOGS: ${QD_LAKE_STORE_LOGS:-}
+      QD_LAKE_STORE_METRICS: ${QD_LAKE_STORE_METRICS:-}
+    secrets:
+      - lake-store-logs-access-key
+      - lake-store-logs-secret-key
+      - lake-store-metrics-access-key
+      - lake-store-metrics-secret-key
+    volumes:
+      - ./config/prepare.sh:/etc/qd/prepare.sh:ro
+      - ./config/loki/loki.yml:/etc/qd/templates/loki.yml:ro
+      - ./config/mimir/mimir.yml:/etc/qd/templates/mimir.yml:ro
+      - store-config:/run/qd-store
+      - mimir-data:/run/qd-volumes/mimir
+
+  grafana:
+    <<: *hardened
+    image: ${IMAGE_GRAFANA:?set IMAGE_GRAFANA to Grafana's image by digest}
+    user: "10001:0"
+    entrypoint: ["/etc/qd/grafana/entrypoint.sh"]
+    environment:
+      QD_OIDC_ISSUER: ${QD_OIDC_ISSUER:-}
+      QD_OIDC_HOST: ${QD_OIDC_HOST:-}
+      QD_OIDC_PEOPLE_CLIENT_ID: ${QD_OIDC_PEOPLE_CLIENT_ID:-}
+      QD_CORE_NAME: ${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}
+      GRAFANA_ALERT_EMAILS: ${GRAFANA_ALERT_EMAILS:-}
+      GF_SMTP_ENABLED: ${GF_SMTP_ENABLED:-false}
+      GF_SMTP_HOST: ${GF_SMTP_HOST:-}
+      GF_SMTP_USER: ${GF_SMTP_USER:-}
+      GF_SMTP_FROM_ADDRESS: ${GF_SMTP_FROM_ADDRESS:-}
+      GF_SMTP_FROM_NAME: ${GF_SMTP_FROM_NAME:-Quality Data}
+      GF_SMTP_STARTTLS_POLICY: ${GF_SMTP_STARTTLS_POLICY:-MandatoryStartTLS}
+      # Grafana's [smtp] has no CA file: a private mail server's CA is Go's.
+      SSL_CERT_FILE: ${GRAFANA_SMTP_CA_FILE:+/etc/qd/smtp-ca.crt}
+      GF_AUTH_GENERIC_OAUTH_TLS_CLIENT_CA: ${QD_WEB_CA_FILE:+/etc/qd/web-ca.crt}
+    secrets:
+      - grafana-secret-key
+      - grafana-admin-password
+      - metrics-password
+      - oidc-people-secret
+    tmpfs:
+      - /run/qd-grafana:uid=10001,gid=0,mode=0700
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/grafana/entrypoint.sh:/etc/qd/grafana/entrypoint.sh:ro
+      - ./config/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./config/grafana/provisioning:/etc/qd/grafana/provisioning:ro
+      - ./config/grafana/without-mail:/etc/qd/grafana/without-mail:ro
+      - ./config/grafana/dashboards:/var/lib/grafana-dashboards:ro
+      - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
+      - ${GRAFANA_SMTP_PASSWORD_FILE:-/dev/null}:/run/qd/smtp-password:ro
+      - ${GRAFANA_SMTP_CA_FILE:-/dev/null}:/etc/qd/smtp-ca.crt:ro
+      - ${QD_WEB_CA_FILE:-/dev/null}:/etc/qd/web-ca.crt:ro
+    # The OIDC provider and the core's internal entry point (the alerts'
+    # webhook) are on the master, whose Traefik listens on the host's 443.
+    extra_hosts:
+      - "${QD_OIDC_HOST:-oidc-host-not-set}:host-gateway"
+      - "${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}:host-gateway"
+    networks:
+      edge:
+        aliases: [observability-grafana]
+      observability: {}
+    labels:
+      qd.metrics.port: "3000"
+      qd.metrics.path: /grafana/metrics
+      qd.metrics.auth: metrics-password
+    depends_on:
+      loki:
+        condition: service_started
+      mimir:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/grafana/api/health >/dev/null"]
+      interval: 10s
+      retries: 12
+
+  loki:
+    <<: *hardened
+    image: ${IMAGE_LOKI:?set IMAGE_LOKI to Loki's image by digest}
+    user: "10001:10001"
+    command:
+      - -config.file=/run/qd-store/loki.yml
+      - -config.expand-env=true
+      - -common.storage.object-store.s3.http.tls-ca-path=/run/qd-node/ca.crt
+      - -common.storage.object-store.s3.http.tls-cert-path=/run/qd-node/machine.pem
+      - -common.storage.object-store.s3.http.tls-key-path=/run/qd-node/machine.pem
+    environment:
+      QD_LAKE_GATE: ${QD_LAKE_GATE:-}
+      QD_LAKE_STORE_LOGS: ${QD_LAKE_STORE_LOGS:-}
+    volumes:
+      - loki-data:/loki
+      - store-config:/run/qd-store:ro
+      - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
+    networks:
+      observability:
+        aliases: [loki]
+    labels:
+      qd.metrics.port: "3100"
+      qd.metrics.path: /metrics
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+
+  mimir:
+    <<: *hardened
+    image: ${IMAGE_MIMIR:?set IMAGE_MIMIR to Mimir's image by digest}
+    user: "10001:10001"
+    command:
+      - -config.file=/run/qd-store/mimir.yml
+      - -config.expand-env=true
+      - -common.storage.s3.http.tls-ca-path=/run/qd-node/ca.crt
+      - -common.storage.s3.http.tls-cert-path=/run/qd-node/machine.pem
+      - -common.storage.s3.http.tls-key-path=/run/qd-node/machine.pem
+    environment:
+      QD_LAKE_GATE: ${QD_LAKE_GATE:-}
+      QD_LAKE_STORE_METRICS: ${QD_LAKE_STORE_METRICS:-}
+      MIMIR_RETENTION: ${MIMIR_RETENTION:-395d}
+    volumes:
+      - mimir-data:/data
+      - store-config:/run/qd-store:ro
+      - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
+    networks:
+      observability:
+        aliases: [mimir]
+    labels:
+      qd.metrics.port: "9009"
+      qd.metrics.path: /metrics
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+
+  gate:
+    <<: *hardened
+    image: ${IMAGE_GATE:?set IMAGE_GATE to the gate's image by digest}
+    user: "10001:10001"
+    init: true
+    entrypoint: ["/etc/qd/gate/entrypoint.sh"]
+    tmpfs:
+      - /run/qd-gate:uid=10001,gid=10001,mode=0700
+    volumes:
+      - ./config/gate:/etc/qd/gate:ro
+      - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
+    networks:
+      edge:
+        aliases: [observability-gate]
+      observability: {}
+    depends_on:
+      loki:
+        condition: service_started
+      mimir:
+        condition: service_started
+
+  # On the host's network: it reaches every labelled container's address,
+  # whatever its network, and sees the host's interfaces. Its own server is
+  # on the loopback alone; it publishes nothing.
+  alloy:
+    <<: *hardened
+    image: ${IMAGE_ALLOY:?set IMAGE_ALLOY to Alloy's image by digest}
+    user: "10001:10001"
+    read_only: true
+    # 473: the image's own group, which owns /var/lib/alloy/data (so its
+    # volume); the Docker socket's group, whose containers' logs it reads.
+    group_add:
+      - "473"
+      - "${QD_DOCKER_GID:-999}"
+    network_mode: host
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/qd-alloy
+    environment:
+      QD_VM: ${QD_MACHINE_NAME:-${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}}
+      QD_CORE_NAME: ${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}
+      QD_LOG_PROJECTS: ${QD_LOG_PROJECTS:-.+}
+    tmpfs:
+      - /tmp
+    volumes:
+      - alloy-data:/var/lib/alloy/data
+      - ./config/alloy:/etc/qd-alloy:ro
+      - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
+      # Grafana's /metrics password, on the master; on another machine the
+      # bind finds no file and nothing scrapes Grafana there.
+      - ${QD_SECRETS_DIR:-./secrets}/metrics-password:/run/qd-secrets/metrics-password:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # The host's mount points, for their filesystems' size and free space
+      # (statfs); nothing is read below them.
+      - /:/host/root:ro,rslave
+    # Pushes go to mimir.<master> and loki.<master> on 443: the master
+    # itself, or its address on another machine (QD_CORE_ADDR).
+    extra_hosts:
+      - "mimir.${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}:${QD_CORE_ADDR:-127.0.0.1}"
+      - "loki.${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}:${QD_CORE_ADDR:-127.0.0.1}"
