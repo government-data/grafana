@@ -1,0 +1,18 @@
+# The metrics (decision 0019): Mimir on the module's own network, over
+# plain HTTP (Open 6), read as a Prometheus datasource at /prometheus.
+# Loki stays the default.
+apiVersion: 1
+
+datasources:
+  - name: Mimir
+    uid: mimir
+    type: prometheus
+    access: proxy
+    url: http://mimir:9009/prometheus
+    isDefault: false
+    editable: false
+    jsonData:
+      prometheusType: Mimir
+      httpMethod: POST
+      # Alloy's scrape interval.
+      timeInterval: 30s
