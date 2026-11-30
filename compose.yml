@@ -38,8 +38,10 @@
 #   loki.<internal>, which the core's Traefik passes through
 #   (module.yaml's internal_hosts) to observability-gate:8443 and :8444;
 #   Mimir's reads for role `app` alone (config/gate/gate.yml).
-# - `alloy` on every machine: host metrics, every compose container's logs
-#   and the metrics of containers labelled qd.metrics.port (config/alloy).
+# - `alloy` on every machine: host metrics, every compose container's logs,
+#   the metrics of containers labelled qd.metrics.port, and the OTLP pushes
+#   of the machine's containers (RustFS's) on host.docker.internal:4318,
+#   with a client certificate of the installation's CA (config/alloy).
 #
 # Every service runs as uid 10001 (module.yaml's secrets.uid), which owns
 # the secrets and the machine copy; `prepare` alone runs as root, to give
@@ -50,9 +52,13 @@
 # QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS, QD_DOCKER_GID.
 # On another machine the node agent's: IMAGE_*, QD_MACHINE_DIR,
 # QD_SECRETS_DIR, QD_MACHINE_NAME, QD_CORE_NAME, QD_CORE_ADDR, QD_DOCKER_GID.
-# So nothing outside `alloy` is required at interpolation (`:?`): each
-# service checks its own values when it starts. `up alloy` alone makes no
-# network (host network) and needs no edge network.
+# Compose interpolates the whole file whatever service it starts, so every
+# value it requires (`:?`) must be set on every machine, also for
+# `up alloy` alone: the five IMAGE_* (an agent resolves every one this file
+# reads, also for a machine that runs `alloy` alone), QD_MACHINE_DIR and
+# QD_CORE_NAME. The other values are checked by the services that read them
+# when they start. `up alloy` alone makes no network (host network) and
+# needs no edge network.
 # QD_DOCKER_GID is the group owning that host's Docker socket; 999 only
 # when an agent could not read it.
 #
@@ -312,6 +318,10 @@ services:
       - /:/host/root:ro,rslave
     # Pushes go to mimir.<master> and loki.<master> on 443: the master
     # itself, or its address on another machine (QD_CORE_ADDR).
+    # The OTLP receiver listens on host.docker.internal, the host's address
+    # on Docker's bridge (host-gateway), where the machine's containers reach
+    # it and no published port does.
     extra_hosts:
       - "mimir.${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}:${QD_CORE_ADDR:-127.0.0.1}"
       - "loki.${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}:${QD_CORE_ADDR:-127.0.0.1}"
+      - "host.docker.internal:host-gateway"

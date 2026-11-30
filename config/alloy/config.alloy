@@ -7,7 +7,9 @@
 //   metrics  the host's, its own, and those of every container labelled
 //            qd.metrics.port (qd.metrics.path, default /metrics;
 //            qd.metrics.scheme, default http; qd.metrics.auth=metrics-password
-//            for Grafana's basic auth) to https://mimir.<master>/api/v1/push
+//            for Grafana's basic auth), and the OTLP pushes of the
+//            machine's containers (RustFS's: it has no Prometheus endpoint)
+//            to https://mimir.<master>/api/v1/push
 //
 // Both through the core's Traefik and the module's gate on 443, verified
 // against the installation's CA, the module's copy of this machine's
@@ -201,6 +203,66 @@ prometheus.scrape "labelled_password" {
     username      = "qd-metrics"
     password_file = "/run/qd-secrets/metrics-password"
   }
+}
+
+// --- OTLP pushes from the machine's containers (RustFS 1.0.5's, through its
+// module's gate, which presents the machine's certificate: RustFS presents
+// none). HTTPS on host.docker.internal:4318, the host's address on Docker's
+// bridge (compose.yml's host-gateway), so only the machine's containers
+// reach it; a client certificate of the installation's CA is required.
+// A push has no scrape limits: the names kept and the label names kept
+// bound it (never `bucket`, `disk_id`, `process_pid` or a code path), and
+// Mimir's limits refuse what passes.
+otelcol.receiver.otlp "machine" {
+  http {
+    endpoint = "host.docker.internal:4318"
+
+    tls {
+      cert_file       = "/run/qd-node/machine.pem"
+      key_file        = "/run/qd-node/machine.pem"
+      client_ca_file  = "/run/qd-node/ca.crt"
+      reload_interval = "1m"
+    }
+  }
+
+  output {
+    metrics = [otelcol.exporter.prometheus.otlp.input]
+  }
+}
+
+otelcol.exporter.prometheus "otlp" {
+  include_target_info  = false
+  include_scope_info   = false
+  include_scope_labels = false
+  forward_to           = [prometheus.relabel.otlp.receiver]
+}
+
+// RustFS 1.0.5's names: requests by S3 API, by method, failures and latency
+// by status class; the lake's capacity and drives online, each drive's bytes
+// and healing; the heal queue; replication's workers and backlog; the
+// process's CPU, memory and uptime.
+prometheus.relabel "otlp" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "rustfs_api_requests_total|rustfs_http_server_(requests_total|failures_total|request_duration_seconds_(bucket|count|sum))|rustfs_cluster_capacity_(raw_total|usable_total|free|used)_bytes|rustfs_cluster_health_drives_(count|online_count|offline_count)|rustfs_system_drive_(free_bytes|total_bytes|used_bytes|healing)|rustfs_heal_mrf_queue_depth|rustfs_replication_(current_active_workers|current_data_transfer_rate|last_minute_queued_count|last_minute_queued_bytes|recent_backlog_count)|rustfs_system_process_(cpu_seconds_total|resident_memory_bytes)|rustfs_process_uptime_seconds"
+    action        = "keep"
+  }
+  // The S3 API a request was for (`s3:GetObject`), which RustFS names `name`.
+  rule {
+    source_labels = ["__name__", "name"]
+    regex         = "rustfs_api_requests_total;(.+)"
+    target_label  = "api"
+  }
+  // `job` is the pushing service's name; never its instance id.
+  rule {
+    target_label = "instance"
+    replacement  = "otlp"
+  }
+  rule {
+    regex  = "__name__|job|instance|api|method|status_class|pool|drive|le"
+    action = "labelkeep"
+  }
+  forward_to = [prometheus.remote_write.master.receiver]
 }
 
 // --- The host: CPU, memory, load, disks, the clock and the boot time from
