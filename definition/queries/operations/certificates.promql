@@ -1,0 +1,1 @@
+min by (vm, role) (qd_machine_certificate_expiry_timestamp_seconds) - time() < 14 * 86400

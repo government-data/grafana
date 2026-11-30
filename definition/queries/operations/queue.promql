@@ -1,0 +1,1 @@
+sum by (kind, state) (qd_queue_jobs)

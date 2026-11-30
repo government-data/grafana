@@ -1,0 +1,1 @@
+time() - max by (scope) (qd_lake_maintenance_last_failed_timestamp_seconds > 0)

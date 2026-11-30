@@ -1,0 +1,1 @@
+sum by (kind, result) (increase(qd_runs_finished_total[1h]))
