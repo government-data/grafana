@@ -453,6 +453,136 @@
           ]
         }
       ]
+    },
+    {
+      "slug": "operations",
+      "folder": "folder",
+      "tags": [
+        "quality-data",
+        "operations"
+      ],
+      "time": "now-7d",
+      "variables": [],
+      "panels": [
+        {
+          "type": "row",
+          "title": "operations.row_queue",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "operations.queue",
+              "w": 12,
+              "h": 8,
+              "promql": "queue.promql",
+              "unit": "short",
+              "legend": "{{kind}} {{state}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "operations.oldest_ready",
+              "w": 12,
+              "h": 8,
+              "promql": "oldest_ready.promql",
+              "unit": "s",
+              "legend": "{{kind}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "operations.row_runs",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "operations.finished",
+              "w": 24,
+              "h": 8,
+              "promql": "finished.promql",
+              "unit": "short",
+              "legend": "{{kind}} {{result}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "operations.row_maintenance",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "operations.maintenance_done",
+              "w": 12,
+              "h": 8,
+              "promql": "maintenance_done.promql",
+              "unit": "s",
+              "legend": "{{scope}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "operations.maintenance_failed",
+              "w": 12,
+              "h": 8,
+              "promql": "maintenance_failed.promql",
+              "unit": "s",
+              "legend": "{{scope}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "operations.row_machines",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "table",
+              "title": "operations.certificates",
+              "w": 24,
+              "h": 7,
+              "promql": "certificates.promql",
+              "columns": {
+                "vm": null,
+                "role": 140,
+                "Value": {
+                  "w": 200,
+                  "unit": "s",
+                  "label": "columns.certificate_left"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "operations.row_alerts",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "alertlist",
+              "title": "operations.alerts",
+              "w": 24,
+              "h": 6,
+              "labels": "{qd_alert=~\"certificate_expiring|machine_silent\"}"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
