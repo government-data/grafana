@@ -1,0 +1,76 @@
+# Loki as a single binary (decision 0019, as core decision 0026 had it): its
+# chunks and index in the lake's store `logs`, 90 days of retention applied
+# by its compactor. A template: `prepare` (config/prepare.sh) writes it with
+# the store's keys in place of @LOGS_ACCESS_KEY@ and @LOGS_SECRET_KEY@ for
+# uid 10001 alone; the rest comes from the container's environment
+# (-config.expand-env). Its HTTP port is on the module's network alone; its
+# gRPC and ring on its own loopback.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9095
+  log_format: json
+  log_level: warn
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  instance_addr: 127.0.0.1
+  ring:
+    kvstore:
+      store: inmemory
+  # The thanos object store client: it presents a client certificate, which
+  # the lake's gate requires (compose.yml's flags give it the machine copy),
+  # and verifies the gate against the installation's CA under its name.
+  storage:
+    object_store:
+      s3:
+        endpoint: ${QD_LAKE_GATE}
+        insecure: false
+        bucket_name: ${QD_LAKE_STORE_LOGS}
+        access_key_id: "@LOGS_ACCESS_KEY@"
+        secret_access_key: "@LOGS_SECRET_KEY@"
+        region: us-east-1
+        bucket_lookup_type: path
+
+storage_config:
+  use_thanos_objstore: true
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: s3
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+ingester:
+  # Small installations: a chunk goes to the lake after 15 idle minutes or
+  # an hour at most, and every chunk is flushed when Loki stops (an update),
+  # so little is held only in the write-ahead log.
+  chunk_idle_period: 15m
+  max_chunk_age: 1h
+  wal:
+    flush_on_shutdown: true
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  delete_request_store: s3
+
+limits_config:
+  retention_period: 2160h # 90 days
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  # Room for a collector catching up with a week of logs after a restart.
+  ingestion_rate_mb: 16
+  ingestion_burst_size_mb: 32
+
+analytics:
+  reporting_enabled: false
