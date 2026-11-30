@@ -78,7 +78,7 @@ GID=$(stat -c %g /var/run/docker.sock)
 NODE=(QD_SECRETS_DIR="$D/secrets" QD_MACHINE_NAME=lake-1 QD_CORE_ADDR=10.80.0.10 QD_DOCKER_GID="$GID")
 out=$(compose "${NODE[@]}" -- up -d alloy 2>&1)
 code=$?
-echo "$out" | sed 's/^/      /'
+while IFS= read -r line; do printf '      %s\n' "$line"; done <<<"$out"
 check "up -d alloy succeeds on a node" test "$code" -eq 0
 check "alloy runs" test "$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter status=running | wc -l)" -eq 1
 nets=$(docker network ls -q --filter "label=com.docker.compose.project=$P" | wc -l)
