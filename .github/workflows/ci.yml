@@ -86,6 +86,7 @@ jobs:
           echo "$config" | jq -e '.services | keys == ["alloy"]'
           echo "$config" | jq -e '.services.alloy.environment.QD_VM == "lake-1"'
           echo "$config" | jq -e '.services.alloy.extra_hosts | index("loki.internal.example.test=10.80.0.10") != null'
+          echo "$config" | jq -e '.services.alloy.extra_hosts | index("host.docker.internal=host-gateway") != null'
           echo "$config" | jq -e '.services.alloy.volumes | map(select(.target == "/run/qd-secrets/metrics-password")) | .[0].source == "/dev/null"'
 
   # The dashboards and alerts in config/grafana are what definition/ and
