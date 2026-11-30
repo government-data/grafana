@@ -47,10 +47,14 @@
 #
 # The agent's .env: IMAGE_*, QD_SECRETS_DIR, QD_MACHINE_DIR, QD_CORE_NAME,
 # QD_OIDC_ISSUER, QD_OIDC_HOST, QD_OIDC_PEOPLE_CLIENT_ID, QD_LAKE_NAME,
-# QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS. On another
-# machine the node agent's: IMAGE_*, QD_MACHINE_DIR, QD_MACHINE_NAME,
-# QD_CORE_NAME, QD_CORE_ADDR. So nothing outside `alloy` is required at
-# interpolation (`:?`): each service checks its own values when it starts.
+# QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS, QD_DOCKER_GID.
+# On another machine the node agent's: IMAGE_*, QD_MACHINE_DIR,
+# QD_SECRETS_DIR, QD_MACHINE_NAME, QD_CORE_NAME, QD_CORE_ADDR, QD_DOCKER_GID.
+# So nothing outside `alloy` is required at interpolation (`:?`): each
+# service checks its own values when it starts. `up alloy` alone makes no
+# network (host network) and needs no edge network.
+# QD_DOCKER_GID is the group owning that host's Docker socket; 999 only
+# when an agent could not read it.
 #
 # Set by a person in the .env (the agent keeps unknown lines), optional:
 #   GRAFANA_ALERT_EMAILS          the alerts' mailboxes, separated by `;`
@@ -61,7 +65,6 @@
 #   GRAFANA_SMTP_CA_FILE          the mail server's CA, unless public
 #   QD_WEB_CA_FILE                the web entry point's CA, unless public
 #   MIMIR_RETENTION (395d)        how long the metrics stay in the lake
-#   QD_DOCKER_GID                 the Docker socket's group on this host
 # Without GRAFANA_ALERT_EMAILS or GF_SMTP_ENABLED=true the mail contact
 # point is not provisioned and only the webhook runs.
 name: observability
@@ -297,9 +300,12 @@ services:
       - alloy-data:/var/lib/alloy/data
       - ./config/alloy:/etc/qd-alloy:ro
       - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
-      # Grafana's /metrics password, on the master; on another machine the
-      # bind finds no file and nothing scrapes Grafana there.
-      - ${QD_SECRETS_DIR:-./secrets}/metrics-password:/run/qd-secrets/metrics-password:ro
+      # Grafana's /metrics password, on the master alone (where the agent
+      # writes Grafana's QD_OIDC_PEOPLE_CLIENT_ID). Another machine has no
+      # such file and nothing scrapes Grafana there: its node agent writes
+      # QD_MACHINE_NAME and the bind is /dev/null, so Docker makes no empty
+      # folder in its place.
+      - ${QD_OIDC_PEOPLE_CLIENT_ID:+${QD_SECRETS_DIR:-./secrets}/metrics-password}${QD_MACHINE_NAME:+/dev/null}:/run/qd-secrets/metrics-password:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       # The host's mount points, for their filesystems' size and free space
       # (statfs); nothing is read below them.
