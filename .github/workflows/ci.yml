@@ -75,6 +75,7 @@ jobs:
           echo "$config" | jq -e '[.services.loki.networks, .services.mimir.networks] | map(has("edge") | not) | all'
           echo "$config" | jq -e '.services.alloy.environment.QD_VM == "internal.example.test"'
           echo "$config" | jq -e '.services.alloy.extra_hosts | index("mimir.internal.example.test=127.0.0.1") != null'
+          echo "$config" | jq -e '.services.alloy.volumes | map(select(.target == "/run/qd-secrets/metrics-password")) | .[0].source == "/opt/quality-data/observability/secrets/metrics-password"'
       - name: On another machine, alloy alone
         env:
           QD_SECRETS_DIR: /var/lib/qd-node/observability/secrets
@@ -85,6 +86,7 @@ jobs:
           echo "$config" | jq -e '.services | keys == ["alloy"]'
           echo "$config" | jq -e '.services.alloy.environment.QD_VM == "lake-1"'
           echo "$config" | jq -e '.services.alloy.extra_hosts | index("loki.internal.example.test=10.80.0.10") != null'
+          echo "$config" | jq -e '.services.alloy.volumes | map(select(.target == "/run/qd-secrets/metrics-password")) | .[0].source == "/dev/null"'
 
   # The dashboards and alerts in config/grafana are what definition/ and
   # locales/ generate (tools/grafana).
