@@ -1,0 +1,26 @@
+{
+  "machines": {
+    "alerts": {
+      "folder": "Máquinas",
+      "disk_low": "Queda poco disco en {{vm}} ({{path}}): {{free}} libre, menos de {{limit}}",
+      "disk_critical": "Disco lleno en {{vm}} ({{path}}): {{free}} libre, menos de {{limit}}",
+      "disk_filling": "El disco {{path}} de {{vm}} se llenará en menos de 24 horas al ritmo de las últimas 6",
+      "lake_pool_filling": "El lago, visto desde {{vm}}, está usado en {{used}}, más de {{limit}}, y se llenará en menos de 30 días al ritmo de los últimos 30",
+      "memory_low": "Poca memoria en {{vm}}: {{free}} disponible, menos de {{limit}}",
+      "network_errors": "La interfaz {{device}} de {{vm}} tiene {{rate}} errores y descartes por segundo",
+      "clock_offset": "El reloj de {{vm}} se desvía más de {{limit}} o no está sincronizado",
+      "certificate_expiring": "El certificado de {{vm}} vence en {{left}}",
+      "machine_silent": "Sin datos de {{vm}}: no envía sus métricas",
+      "alerting_heartbeat": "Las alertas de Grafana funcionan",
+      "metrics_unavailable": "Métricas no disponibles: Grafana no puede evaluar la regla {{rule}}",
+      "mail": {
+        "language": "Español",
+        "firing": "ALERTA",
+        "resolved": "RESUELTA",
+        "stateFiring": "activa",
+        "stateResolved": "resuelta",
+        "noMachine": "sin máquina"
+      }
+    }
+  }
+}

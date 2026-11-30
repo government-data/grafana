@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "gen:grafana": "node tools/grafana/dashboards.mjs",
-    "check:grafana": "node tools/grafana/dashboards.mjs && git diff --exit-code -- config/grafana && git ls-files --others --exclude-standard -- config/grafana | (! grep .)"
+    "gen:grafana": "node tools/grafana/dashboards.mjs && node tools/grafana/alerts.mjs",
+    "check:grafana": "node tools/grafana/dashboards.mjs && node tools/grafana/alerts.mjs && git diff --exit-code -- config/grafana && git ls-files --others --exclude-standard -- config/grafana | (! grep .)"
   }
 }
