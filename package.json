@@ -1,0 +1,13 @@
+{
+  "name": "observability-grafana",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gen:grafana": "node tools/grafana/dashboards.mjs",
+    "check:grafana": "node tools/grafana/dashboards.mjs && git diff --exit-code -- config/grafana && git ls-files --others --exclude-standard -- config/grafana | (! grep .)"
+  }
+}

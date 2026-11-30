@@ -1,0 +1,250 @@
+{
+  "languages": [
+    "es",
+    "en"
+  ],
+  "datasources": {
+    "loki": {
+      "type": "loki",
+      "uid": "loki"
+    },
+    "mimir": {
+      "type": "prometheus",
+      "uid": "mimir"
+    }
+  },
+  "variables": {
+    "vm": {
+      "kind": "query",
+      "datasource": "mimir",
+      "query": "label_values(up{job=\"host\"}, vm)",
+      "all": false
+    },
+    "run_id": {
+      "kind": "textbox"
+    }
+  },
+  "dashboards": [
+    {
+      "slug": "infra",
+      "folder": "folder",
+      "tags": [
+        "quality-data",
+        "infra"
+      ],
+      "time": "now-24h",
+      "variables": [
+        "vm"
+      ],
+      "panels": [
+        {
+          "type": "row",
+          "title": "infra.row_cpu",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.cpu",
+              "w": 12,
+              "h": 8,
+              "promql": "cpu.promql",
+              "unit": "percent",
+              "legend": "{{mode}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.load",
+              "w": 12,
+              "h": 8,
+              "promql": "load.promql",
+              "unit": "short",
+              "legend": "{{__name__}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "infra.row_memory",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.memory",
+              "w": 12,
+              "h": 8,
+              "promql": "memory.promql",
+              "unit": "percent",
+              "legend": "{{vm}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.swap",
+              "w": 12,
+              "h": 8,
+              "promql": "swap.promql",
+              "unit": "percent",
+              "legend": "{{vm}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "infra.row_filesystems",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.filesystems",
+              "w": 12,
+              "h": 8,
+              "promql": "filesystems.promql",
+              "unit": "percent",
+              "legend": "{{mountpoint}}"
+            },
+            {
+              "type": "stat",
+              "title": "infra.days_to_full",
+              "w": 6,
+              "h": 8,
+              "promql": "days_to_full.promql",
+              "unit": "d",
+              "decimals": 0,
+              "legend": "{{mountpoint}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.disk_io",
+              "w": 6,
+              "h": 8,
+              "promql": "disk_io.promql",
+              "unit": "Bps",
+              "legend": "{{device}} {{direction}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "infra.row_network",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.network",
+              "w": 12,
+              "h": 8,
+              "promql": "network.promql",
+              "unit": "Bps",
+              "legend": "{{device}} {{direction}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.network_errors",
+              "w": 12,
+              "h": 8,
+              "promql": "network_errors.promql",
+              "unit": "pps",
+              "legend": "{{device}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "infra.row_clock",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "infra.clock_offset",
+              "w": 12,
+              "h": 8,
+              "promql": "clock_offset.promql",
+              "unit": "s",
+              "legend": "{{vm}}",
+              "signed": true
+            },
+            {
+              "type": "stat",
+              "title": "infra.clock_sync",
+              "w": 12,
+              "h": 8,
+              "promql": "clock_sync.promql",
+              "decimals": 0,
+              "legend": "{{vm}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "infra.row_alerts",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "alertlist",
+              "title": "infra.alerts",
+              "w": 24,
+              "h": 8,
+              "labels": "{vm=\"$vm\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "run-logs",
+      "folder": "folder",
+      "tags": [
+        "quality-data",
+        "runs",
+        "logs"
+      ],
+      "time": "now-24h",
+      "variables": [
+        "run_id"
+      ],
+      "panels": [
+        {
+          "type": "text",
+          "title": "run-logs.matching",
+          "w": 24,
+          "h": 4
+        },
+        {
+          "type": "timeseries",
+          "title": "run-logs.lines_per_service",
+          "w": 24,
+          "h": 7,
+          "logql": "sum by (service) (count_over_time({compose_project=~\".+\", service!~\"grafana|loki|alloy\"} |= `${run_id}` [$__auto]))",
+          "legend": "{{service}}"
+        },
+        {
+          "type": "logs",
+          "title": "run-logs.lines",
+          "w": 24,
+          "h": 16,
+          "logql": "{compose_project=~\".+\", service!~\"grafana|loki|alloy\"} |= `${run_id}`"
+        }
+      ]
+    }
+  ]
+}
