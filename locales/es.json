@@ -13,6 +13,10 @@
       "machine_silent": "Sin datos de {{vm}}: no envía sus métricas",
       "alerting_heartbeat": "Las alertas de Grafana funcionan",
       "metrics_unavailable": "Métricas no disponibles: Grafana no puede evaluar la regla {{rule}}",
+      "runner_silent": "Hay ejecuciones de {{engine}} {{line}} en cola y ningún runner de esa línea está vivo",
+      "queue_stuck": "La ejecución lista más antigua de {{engine}} {{line}} lleva esperando más de {{limit}}",
+      "runner_paused": "El runner de {{vm}} dejó de tomar ejecuciones: {{reason}}",
+      "missed_fires": "Se perdieron {{count}} disparos programados en los últimos 15 minutos",
       "mail": {
         "language": "Español",
         "firing": "ALERTA",

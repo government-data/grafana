@@ -49,7 +49,8 @@ export function variable(entry, library, t, datasources) {
   }
   const all = spec.all !== false;
   // A variable panels repeat by: All is every value, each a panel.
-  const allValue = spec.repeat ? {} : { allValue: ALL };
+  // On Mimir, All is every value of a regex matcher (`label=~"$v"`).
+  const allValue = spec.repeat ? {} : { allValue: spec.datasource === "mimir" ? ".*" : ALL };
   return {
     ...(all ? { ...allValue, current: { text: ["All"], value: ["$__all"] } } : { current: {} }),
     datasource: datasources[spec.datasource],

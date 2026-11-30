@@ -450,6 +450,147 @@ groups:
           severity: "critical"
         isPaused: false
   - orgId: 1
+    name: "orchestrator"
+    folder: "Quality Data · Máquinas / Machines"
+    interval: "1m"
+    rules:
+      - uid: "qd-runner-silent"
+        title: "runner_silent"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "sum by (engine, line) (orchestrator_queue_ready_runs) unless on (engine, line) (sum by (engine, line) (orchestrator_runners_live) > 0)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "10m"
+        annotations:
+          summary_es: "Hay ejecuciones de {{ $labels.engine }} {{ $labels.line }} en cola y ningún runner de esa línea está vivo"
+          summary_en: "Runs of {{ $labels.engine }} {{ $labels.line }} are queued and no runner of that line is live"
+        labels:
+          qd_alert: "runner_silent"
+          severity: "critical"
+        isPaused: false
+      - uid: "qd-queue-stuck"
+        title: "queue_stuck"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "max by (engine, line) (orchestrator_queue_oldest_ready_seconds)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [900]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "5m"
+        annotations:
+          summary_es: "La ejecución lista más antigua de {{ $labels.engine }} {{ $labels.line }} lleva esperando más de 15 min"
+          summary_en: "The oldest ready run of {{ $labels.engine }} {{ $labels.line }} has waited more than 15 min"
+        labels:
+          qd_alert: "queue_stuck"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-runner-paused"
+        title: "runner_paused"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "max by (vm, reason) (orchestrator_runner_claim_paused)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "15m"
+        annotations:
+          summary_es: "El runner de {{ $labels.vm }} dejó de tomar ejecuciones: {{ $labels.reason }}"
+          summary_en: "The runner on {{ $labels.vm }} has stopped claiming runs: {{ $labels.reason }}"
+        labels:
+          qd_alert: "runner_paused"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-missed-fires"
+        title: "missed_fires"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "sum(increase(orchestrator_missed_fires_total[15m]))"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "Se perdieron {{ humanize $values.A.Value }} disparos programados en los últimos 15 minutos"
+          summary_en: "{{ humanize $values.A.Value }} scheduled fires were missed in the last 15 minutes"
+        labels:
+          qd_alert: "missed_fires"
+          severity: "warning"
+        isPaused: false
+  - orgId: 1
     name: "heartbeat"
     folder: "Quality Data · Máquinas / Machines"
     interval: "1m"

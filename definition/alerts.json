@@ -3,7 +3,10 @@
   "values": {
     "vm": "{{ $labels.vm }}",
     "path": "{{ $labels.mountpoint }}",
-    "device": "{{ $labels.device }}"
+    "device": "{{ $labels.device }}",
+    "engine": "{{ $labels.engine }}",
+    "line": "{{ $labels.line }}",
+    "reason": "{{ $labels.reason }}"
   },
   "groups": [
     {
@@ -165,6 +168,54 @@
           "expr": "qd_machine_approved unless on (vm) (up{job=\"host\"} == 1)",
           "above": 0,
           "for": "5m"
+        }
+      ]
+    },
+    {
+      "name": "orchestrator",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "qd-runner-silent",
+          "title": "runner_silent",
+          "qd_alert": "runner_silent",
+          "severity": "critical",
+          "expr": "sum by (engine, line) (orchestrator_queue_ready_runs) unless on (engine, line) (sum by (engine, line) (orchestrator_runners_live) > 0)",
+          "above": 0,
+          "for": "10m"
+        },
+        {
+          "uid": "qd-queue-stuck",
+          "title": "queue_stuck",
+          "qd_alert": "queue_stuck",
+          "severity": "warning",
+          "expr": "max by (engine, line) (orchestrator_queue_oldest_ready_seconds)",
+          "above": 900,
+          "for": "5m",
+          "values": {
+            "limit": "15 min"
+          }
+        },
+        {
+          "uid": "qd-runner-paused",
+          "title": "runner_paused",
+          "qd_alert": "runner_paused",
+          "severity": "warning",
+          "expr": "max by (vm, reason) (orchestrator_runner_claim_paused)",
+          "above": 0,
+          "for": "15m"
+        },
+        {
+          "uid": "qd-missed-fires",
+          "title": "missed_fires",
+          "qd_alert": "missed_fires",
+          "severity": "warning",
+          "expr": "sum(increase(orchestrator_missed_fires_total[15m]))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "count": "{{ humanize $values.A.Value }}"
+          }
         }
       ]
     },

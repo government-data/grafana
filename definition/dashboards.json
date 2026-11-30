@@ -22,6 +22,12 @@
     },
     "run_id": {
       "kind": "textbox"
+    },
+    "engine": {
+      "kind": "query",
+      "datasource": "mimir",
+      "query": "label_values(orchestrator_queue_ready_runs, engine)",
+      "multi": true
     }
   },
   "dashboards": [
@@ -243,6 +249,208 @@
           "w": 24,
           "h": 16,
           "logql": "{compose_project=~\".+\", service!~\"grafana|loki|alloy\"} |= `${run_id}`"
+        }
+      ]
+    },
+    {
+      "slug": "orchestrator",
+      "folder": "folder",
+      "tags": [
+        "quality-data",
+        "orchestrator"
+      ],
+      "time": "now-24h",
+      "variables": [
+        "engine"
+      ],
+      "panels": [
+        {
+          "type": "row",
+          "title": "orchestrator.row_queue",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.ready",
+              "w": 12,
+              "h": 8,
+              "promql": "ready.promql",
+              "unit": "short",
+              "legend": "{{engine}} {{line}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.oldest_ready",
+              "w": 12,
+              "h": 8,
+              "promql": "oldest_ready.promql",
+              "unit": "s",
+              "legend": "{{engine}} {{line}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "orchestrator.row_runs",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "title": "orchestrator.runs_by_result",
+              "w": 8,
+              "h": 8,
+              "promql": "runs_by_result.promql",
+              "unit": "short",
+              "legend": "{{result}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.duration_p95",
+              "w": 8,
+              "h": 8,
+              "promql": "duration_p95.promql",
+              "unit": "s",
+              "legend": "{{engine}} {{line}}"
+            },
+            {
+              "type": "timeseries",
+              "title": "orchestrator.lost",
+              "w": 8,
+              "h": 8,
+              "promql": "lost.promql",
+              "unit": "short",
+              "legend": "{{engine}} {{line}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "orchestrator.row_runners",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.runners_live",
+              "w": 12,
+              "h": 8,
+              "promql": "runners_live.promql",
+              "unit": "short",
+              "legend": "{{engine}} {{line}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.claim_paused",
+              "w": 12,
+              "h": 8,
+              "promql": "claim_paused.promql",
+              "unit": "short",
+              "legend": "{{vm}} {{reason}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "orchestrator.row_resources",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.runner_cpu",
+              "w": 8,
+              "h": 8,
+              "promql": "runner_cpu.promql",
+              "unit": "percent",
+              "legend": "{{vm}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.runner_memory",
+              "w": 8,
+              "h": 8,
+              "promql": "runner_memory.promql",
+              "unit": "percent",
+              "legend": "{{vm}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.runner_disk_free",
+              "w": 8,
+              "h": 8,
+              "promql": "runner_disk_free.promql",
+              "unit": "percent",
+              "legend": "{{vm}} {{mountpoint}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "orchestrator.row_schedules",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.schedule_lag",
+              "w": 8,
+              "h": 8,
+              "promql": "schedule_lag.promql",
+              "unit": "s",
+              "legend": "{{__name__}}"
+            },
+            {
+              "type": "timeseries",
+              "title": "orchestrator.missed_fires",
+              "w": 8,
+              "h": 8,
+              "promql": "missed_fires.promql",
+              "unit": "short",
+              "legend": "{{__name__}}"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "orchestrator.holds",
+              "w": 8,
+              "h": 8,
+              "promql": "holds.promql",
+              "unit": "short",
+              "legend": "{{engine}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "orchestrator.row_alerts",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "alertlist",
+              "title": "orchestrator.alerts",
+              "w": 24,
+              "h": 8,
+              "labels": "{qd_alert=~\"runner_silent|queue_stuck|runner_paused|missed_fires\"}"
+            }
+          ]
         }
       ]
     }

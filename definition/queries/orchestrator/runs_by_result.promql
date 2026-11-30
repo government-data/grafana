@@ -1,0 +1,1 @@
+sum by (result) (increase(orchestrator_runs_total{engine=~"$engine"}[$__rate_interval]))
