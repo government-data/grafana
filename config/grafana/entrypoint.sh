@@ -40,6 +40,9 @@ done
 P=$DIR/provisioning
 rm -rf "$P"
 cp -R "$FROM" "$P"
+# Grafana reads every provisioning kind's folder, and logs an error for one
+# that is absent.
+mkdir -p "$P/plugins" "$P/alerting"
 if [ -n "${GRAFANA_ALERT_EMAILS:-}" ] && [ "${GF_SMTP_ENABLED:-false}" = true ]; then
   log "alerts by mail and webhook"
 else
