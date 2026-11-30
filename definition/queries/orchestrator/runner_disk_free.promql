@@ -1,0 +1,1 @@
+min by (vm, mountpoint) (100 * node_filesystem_avail_bytes{job="host"} / node_filesystem_size_bytes{job="host"}) and on (vm) group by (vm) (orchestrator_runner_claim_paused)

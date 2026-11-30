@@ -1,0 +1,1 @@
+100 * (1 - avg by (vm) (rate(node_cpu_seconds_total{job="host",mode="idle"}[$__rate_interval]))) and on (vm) group by (vm) (orchestrator_runner_claim_paused)
