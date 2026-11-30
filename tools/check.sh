@@ -10,10 +10,11 @@ cd "$(dirname "$0")/.." || exit 1
 FAILED=0
 fail() { printf '[FAIL] %s\n' "$*"; FAILED=1; }
 
-mapfile -t SH < <(git ls-files '*.sh')
-mapfile -t YML < <(git ls-files '*.yml' '*.yaml')
-mapfile -t JSON < <(git ls-files '*.json')
-mapfile -t JS < <(git ls-files '*.mjs')
+# NUL-separated: the dashboards' folders have spaces and non-ASCII names.
+mapfile -d '' -t SH < <(git ls-files -z '*.sh')
+mapfile -d '' -t YML < <(git ls-files -z '*.yml' '*.yaml')
+mapfile -d '' -t JSON < <(git ls-files -z '*.json')
+mapfile -d '' -t JS < <(git ls-files -z '*.mjs')
 
 if command -v shellcheck >/dev/null; then
   [ "${#SH[@]}" -eq 0 ] || shellcheck -x "${SH[@]}" || fail "shellcheck"

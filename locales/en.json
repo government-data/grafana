@@ -1,0 +1,30 @@
+{
+  "machines": {
+    "alerts": {
+      "folder": "Machines",
+      "disk_low": "Disk almost full on {{vm}} ({{path}}): {{free}} free, under {{limit}}",
+      "disk_critical": "Disk full on {{vm}} ({{path}}): {{free}} free, under {{limit}}",
+      "disk_filling": "Disk {{path}} on {{vm}} will be full within 24 hours at the last 6 hours' rate",
+      "lake_pool_filling": "The lake, seen from {{vm}}, is {{used}} used, over {{limit}}, and will be full within 30 days at the last 30 days' rate",
+      "memory_low": "Low memory on {{vm}}: {{free}} available, under {{limit}}",
+      "network_errors": "Interface {{device}} on {{vm}} has {{rate}} errors and drops per second",
+      "clock_offset": "The clock of {{vm}} is off by more than {{limit}} or not synchronised",
+      "certificate_expiring": "The certificate of {{vm}} expires in {{left}}",
+      "machine_silent": "No data from {{vm}}: it sends no metrics",
+      "alerting_heartbeat": "Grafana's alerting works",
+      "metrics_unavailable": "Metrics not available: Grafana cannot evaluate rule {{rule}}",
+      "runner_silent": "Runs of {{engine}} {{line}} are queued and no runner of that line is live",
+      "queue_stuck": "The oldest ready run of {{engine}} {{line}} has waited more than {{limit}}",
+      "runner_paused": "The runner on {{vm}} has stopped claiming runs: {{reason}}",
+      "missed_fires": "{{count}} scheduled fires were missed in the last 15 minutes",
+      "mail": {
+        "language": "English",
+        "firing": "ALERT",
+        "resolved": "RESOLVED",
+        "stateFiring": "firing",
+        "stateResolved": "resolved",
+        "noMachine": "no machine"
+      }
+    }
+  }
+}

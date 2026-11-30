@@ -1,0 +1,298 @@
+// Grafana Alloy on every machine (decision 0019, point 5): one configuration
+// for every role, naming no module. It runs as uid 10001 on the host's
+// network (compose.yml), reads the Docker socket, and pushes:
+//
+//   logs     every compose container's output (QD_LOG_PROJECTS, all by
+//            default) to https://loki.<master>/loki/api/v1/push
+//   metrics  the host's, its own, and those of every container labelled
+//            qd.metrics.port (qd.metrics.path, default /metrics;
+//            qd.metrics.scheme, default http; qd.metrics.auth=metrics-password
+//            for Grafana's basic auth) to https://mimir.<master>/api/v1/push
+//
+// Both through the core's Traefik and the module's gate on 443, verified
+// against the installation's CA, the module's copy of this machine's
+// certificate presented (read again when renewed). `vm` (QD_VM, the
+// machine's name) is on every line and series; `job` and `instance` come
+// from here, never from a target. What Mimir does not take waits in the
+// write-ahead log on alloy-data. Every scrape fails whole past its sample
+// limit or 20 labels on a series.
+
+logging {
+  level  = "warn"
+  format = "json"
+}
+
+// --- Containers ----------------------------------------------------------------
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "logs" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = coalesce(sys.env("QD_LOG_PROJECTS"), ".+")
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.relabel.logs.output
+  relabel_rules = discovery.relabel.logs.rules
+  forward_to    = [loki.process.containers.receiver]
+}
+
+loki.process "containers" {
+  stage.static_labels {
+    values = { vm = sys.env("QD_VM") }
+  }
+  // JSON lines: the level becomes a label, the rest stays in the line.
+  stage.json {
+    expressions = { level = "level", lvl = "lvl" }
+  }
+  // PostgreSQL logs text only: `<date> <time> <zone> [<pid>] LOG:  …`.
+  stage.match {
+    selector = "{service=\"postgres\"}"
+
+    stage.regex {
+      expression = "^\\S+ \\S+ \\S+ \\[\\d+\\] (?P<pg_level>[A-Z]+):  "
+    }
+  }
+  // One of trace, debug, info, warn, error, fatal; anything else gets none.
+  stage.template {
+    source   = "level"
+    template = `{{ $l := "" }}{{ if .level }}{{ $l = ToLower .level }}{{ else if .lvl }}{{ $l = ToLower .lvl }}{{ else if .pg_level }}{{ $l = ToLower .pg_level }}{{ end }}{{ if eq $l "trace" "debug" "info" "warn" "error" "fatal" }}{{ $l }}{{ else if eq $l "warning" }}warn{{ else if eq $l "log" "notice" }}info{{ else if eq $l "panic" }}fatal{{ end }}`
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.master.receiver]
+}
+
+loki.write "master" {
+  endpoint {
+    url = "https://loki." + sys.env("QD_CORE_NAME") + "/loki/api/v1/push"
+
+    tls_config {
+      ca_file   = "/run/qd-node/ca.crt"
+      cert_file = "/run/qd-node/machine.pem"
+      key_file  = "/run/qd-node/machine.pem"
+    }
+  }
+}
+
+// --- Metrics' way out ------------------------------------------------------------
+prometheus.remote_write "master" {
+  external_labels = { vm = sys.env("QD_VM") }
+
+  endpoint {
+    url = "https://mimir." + sys.env("QD_CORE_NAME") + "/api/v1/push"
+
+    tls_config {
+      ca_file   = "/run/qd-node/ca.crt"
+      cert_file = "/run/qd-node/machine.pem"
+      key_file  = "/run/qd-node/machine.pem"
+    }
+  }
+}
+
+// --- Labelled containers: address, path and scheme from their labels; one
+// target per container (the first network, and every exposed port made the
+// same address).
+discovery.relabel "labelled" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_qd_metrics_port"]
+    regex         = "[0-9]+"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_network_ip", "__meta_docker_container_label_qd_metrics_port"]
+    separator     = ":"
+    target_label  = "__address__"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_qd_metrics_path"]
+    regex         = "(/.*)"
+    target_label  = "__metrics_path__"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_qd_metrics_scheme"]
+    regex         = "(https?)"
+    target_label  = "__scheme__"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "job"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "instance"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_qd_metrics_auth"]
+    target_label  = "__auth"
+  }
+}
+
+discovery.relabel "labelled_open" {
+  targets = discovery.relabel.labelled.output
+
+  rule {
+    source_labels = ["__auth"]
+    regex         = ""
+    action        = "keep"
+  }
+}
+
+discovery.relabel "labelled_password" {
+  targets = discovery.relabel.labelled.output
+
+  rule {
+    source_labels = ["__auth"]
+    regex         = "metrics-password"
+    action        = "keep"
+  }
+}
+
+prometheus.scrape "labelled_open" {
+  targets         = discovery.relabel.labelled_open.output
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 5000
+  label_limit     = 20
+  forward_to      = [prometheus.remote_write.master.receiver]
+
+  tls_config {
+    ca_file     = "/run/qd-node/ca.crt"
+    cert_file   = "/run/qd-node/machine.pem"
+    key_file    = "/run/qd-node/machine.pem"
+    server_name = sys.env("QD_VM")
+  }
+}
+
+// Grafana's /metrics, with its basic auth (on the master alone).
+prometheus.scrape "labelled_password" {
+  targets         = discovery.relabel.labelled_password.output
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 5000
+  label_limit     = 20
+  forward_to      = [prometheus.remote_write.master.receiver]
+
+  basic_auth {
+    username      = "qd-metrics"
+    password_file = "/run/qd-secrets/metrics-password"
+  }
+}
+
+// --- The host: CPU, memory, load, disks, the clock and the boot time from
+// /proc (not namespaced for them); the network from the host's own
+// namespace; the filesystems of the host's mount points, under /host/root
+// (statfs, nothing read below them).
+prometheus.exporter.unix "host" {
+  set_collectors = ["cpu", "meminfo", "loadavg", "filesystem", "diskstats", "timex", "stat", "netdev"]
+  rootfs_path    = "/host/root"
+
+  filesystem {
+    fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tmpfs|tracefs)$"
+    mount_points_exclude = "^/(dev|proc|run|sys|etc/(hosts|hostname|resolv\\.conf)|var/lib/docker/.+|var/lib/containerd/.+|snap/.+)($|/)"
+  }
+  // Whole devices only: partitions, loop and RAM disks dropped.
+  disk {
+    device_exclude = "^(z?ram|loop|fd|(h|s|v|xv)d[a-z]|nvme\\d+n\\d+p)\\d+$"
+  }
+  netdev {
+    device_exclude = "^(loop.*|ram.*|veth.*|docker.*|br-.*|lo)$"
+  }
+}
+
+discovery.relabel "host" {
+  targets = prometheus.exporter.unix.host.targets
+
+  rule {
+    target_label = "job"
+    replacement  = "host"
+  }
+  rule {
+    target_label = "instance"
+    replacement  = "host"
+  }
+}
+
+prometheus.scrape "host" {
+  targets         = discovery.relabel.host.output
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 2000
+  label_limit     = 20
+  forward_to      = [prometheus.relabel.host.receiver]
+}
+
+prometheus.relabel "host" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "up|node_cpu_seconds_total|node_load1|node_load5|node_memory_(MemTotal|MemAvailable|SwapTotal|SwapFree)_bytes|node_filesystem_(size_bytes|avail_bytes|files|files_free|readonly)|node_disk_(read_bytes_total|written_bytes_total|io_time_seconds_total)|node_network_(receive|transmit)_(bytes|errs|drop)_total|node_timex_offset_seconds|node_timex_sync_status|node_boot_time_seconds"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__name__", "mode"]
+    regex         = "node_cpu_seconds_total;(nice|irq|softirq|steal|guest.*)"
+    action        = "drop"
+  }
+  rule {
+    regex  = "__name__|job|instance|cpu|mode|mountpoint|device|fstype"
+    action = "labelkeep"
+  }
+  forward_to = [prometheus.remote_write.master.receiver]
+}
+
+// --- Alloy itself: whether it sends, and whether it is behind.
+prometheus.exporter.self "alloy" { }
+
+prometheus.scrape "alloy" {
+  targets         = prometheus.exporter.self.alloy.targets
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 5000
+  label_limit     = 20
+  forward_to      = [prometheus.relabel.alloy.receiver]
+}
+
+prometheus.relabel "alloy" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "up|process_cpu_seconds_total|process_resident_memory_bytes|prometheus_remote_storage_samples_failed_total"
+    action        = "keep"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "alloy"
+  }
+  rule {
+    target_label = "instance"
+    replacement  = "alloy"
+  }
+  rule {
+    regex  = "__name__|job|instance|component_id|reason|remote_name|url"
+    action = "labelkeep"
+  }
+  forward_to = [prometheus.remote_write.master.receiver]
+}

@@ -1,0 +1,69 @@
+#!/bin/sh
+# The gate's entrypoint (decision 0019, point 6): Traefik in front of Loki
+# and Mimir, run as uid 10001, which owns the module's copy of the master's
+# machine certificate (QD_MACHINE_DIR: ca.crt, machine.pem, the certificate
+# then the key).
+#
+# It waits for those files, copies gate.yml (this folder, mounted from the
+# package) into a tmpfs that Traefik's file provider watches, and starts
+# Traefik with three entry points:
+#   mimir       :8443, mimir.<internal>, passed through by the core
+#   loki        :8444, loki.<internal>, the same way
+#   mimircheck  127.0.0.1:9447, the gate's own loopback, never published:
+#               the check `mimir-app-only` asks (gate.yml). Forwarded
+#               headers are trusted there alone, so the certificate header
+#               it reads is the one the gate itself wrote.
+# Traefik reads a certificate's file again when it reads the configuration
+# that names it: when the agent renews the copy (looked at every
+# QD_GATE_CHECK_EVERY seconds), the file is written again. The watcher is
+# detached, a child of the container's init (`init: true`).
+set -eu
+SRC=${QD_GATE_SOURCE:-/run/qd-node}
+FROM=${QD_GATE_CONFIG:-/etc/qd/gate/gate.yml}
+DYN=${QD_GATE_DYNAMIC:-/run/qd-gate}
+EVERY=${QD_GATE_CHECK_EVERY:-30}
+WAIT=${QD_GATE_WAIT:-300}
+
+log() { echo "gate: $*" >&2; }
+present() { [ -s "$SRC/ca.crt" ] && [ -s "$SRC/machine.pem" ]; }
+# What the files are now. Never printed.
+fingerprint() { cat "$SRC/ca.crt" "$SRC/machine.pem" 2>/dev/null | sha256sum | cut -d' ' -f1; }
+
+write() {
+  cp "$FROM" "$DYN/.gate.yml.new"
+  mv -f "$DYN/.gate.yml.new" "$DYN/gate.yml"
+}
+
+watch() {
+  current=$1
+  while sleep "$EVERY"; do
+    present || continue
+    now=$(fingerprint)
+    [ "$now" = "$current" ] && continue
+    write
+    current=$now
+    log "the renewed certificate is read again"
+  done
+}
+
+waited=0
+until present; do
+  if [ "$waited" -ge "$WAIT" ]; then
+    log "no ca.crt and machine.pem in $SRC after ${WAIT}s: has the agent made the module's copy?"
+    exit 1
+  fi
+  [ "$waited" = 0 ] && log "waiting for the machine certificate's copy in $SRC"
+  sleep 2
+  waited=$((waited + 2))
+done
+mkdir -p "$DYN"
+write
+(watch "$(fingerprint)" &)
+
+exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
+  --entrypoints.mimir.address=:8443 \
+  --entrypoints.loki.address=:8444 \
+  --entrypoints.mimircheck.address=127.0.0.1:9447 \
+  --entrypoints.mimircheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
+  --ping=true --ping.manualRouting=true \
+  --log.level="${QD_GATE_LOG_LEVEL:-ERROR}" "$@"

@@ -1,0 +1,40 @@
+# The logs (decision 0019): Loki on the module's own network, over plain
+# HTTP (Open 6); nothing outside the module reads it.
+#
+# Correlation: a line carrying a request, job or run id links to every line
+# with that id, from any service and machine. Services log them as
+# `"request_id":"…"`, `"job_id":"…"` and `"run_id":"…"` in JSON, or
+# `key=…` with colour codes; the link matches the id as text, so it also
+# finds lines naming it without the field.
+# `$$` is a literal `$`: Grafana expands `$NAME` here from the environment.
+apiVersion: 1
+
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    editable: false
+    jsonData:
+      maxLines: 1000
+      derivedFields:
+        - name: request_id
+          matcherType: regex
+          matcherRegex: 'request_id(?:\x1b\[[0-9;]*m)*(?:":"|=)(?:\x1b\[[0-9;]*m)*([^"\s\x1b}]+)'
+          datasourceUid: loki
+          url: '{vm=~".+"} |= "$${__value.raw}"'
+          urlDisplayLabel: Every line of this request
+        - name: job_id
+          matcherType: regex
+          matcherRegex: 'job_id(?:\x1b\[[0-9;]*m)*(?:":"|=)(?:\x1b\[[0-9;]*m)*([^"\s\x1b}]+)'
+          datasourceUid: loki
+          url: '{vm=~".+"} |= "$${__value.raw}"'
+          urlDisplayLabel: Every line of this job
+        - name: run_id
+          matcherType: regex
+          matcherRegex: 'run_id(?:\x1b\[[0-9;]*m)*(?:":"|=)(?:\x1b\[[0-9;]*m)*([^"\s\x1b}]+)'
+          datasourceUid: loki
+          url: '{vm=~".+"} |= "$${__value.raw}"'
+          urlDisplayLabel: Every line of this run
