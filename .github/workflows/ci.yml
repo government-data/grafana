@@ -39,3 +39,49 @@ jobs:
         run: cargo fmt --manifest-path tools/manifest/Cargo.toml -- --check
       - name: module.yaml, as an installation's agent reads it
         run: cargo test --manifest-path tools/manifest/Cargo.toml --locked
+
+  # The compose resolves as the agent runs it on the master, and as a node
+  # agent runs `alloy` alone on another machine with that machine's values;
+  # the images by digest, invented names and paths.
+  compose:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_GRAFANA: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/quality-data/observability/grafana@sha256:9f7aa1e1e3246aade5792d35a738049f7f32f89cd51d1956cf426a4e86268a84
+      IMAGE_LOKI: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/quality-data/observability/loki@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
+      IMAGE_MIMIR: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/quality-data/observability/mimir@sha256:e4ff85d922c7c0a5131576d2659a1b98b3abfd73c92448dccf8ad3a6049a7ed8
+      IMAGE_ALLOY: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/quality-data/observability/alloy@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+      IMAGE_GATE: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/quality-data/observability/gate@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+      QD_MACHINE_DIR: /opt/quality-data/observability/machine
+      QD_CORE_NAME: internal.example.test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: On the master
+        env:
+          QD_SECRETS_DIR: /opt/quality-data/observability/secrets
+          QD_OIDC_ISSUER: https://qd.example.test/api
+          QD_OIDC_HOST: qd.example.test
+          QD_OIDC_PEOPLE_CLIENT_ID: observability
+          QD_LAKE_NAME: lake-1
+          QD_LAKE_GATE: lake-1:443
+          QD_LAKE_STORE_LOGS: qd-store-observability-logs
+          QD_LAKE_STORE_METRICS: qd-store-observability-metrics
+        run: |
+          docker compose --project-name observability --file compose.yml config --quiet
+          config=$(docker compose --project-name observability --file compose.yml config --format json)
+          echo "$config" | jq -e '.services | keys == ["alloy", "gate", "grafana", "loki", "mimir", "prepare"]'
+          echo "$config" | jq -e '[.services[] | select(.user != "0:0") | .user | startswith("10001:")] | all'
+          echo "$config" | jq -e '.services.gate.networks.edge.aliases == ["observability-gate"]'
+          echo "$config" | jq -e '.services.grafana.networks.edge.aliases == ["observability-grafana"]'
+          echo "$config" | jq -e '[.services.loki.networks, .services.mimir.networks] | map(has("edge") | not) | all'
+          echo "$config" | jq -e '.services.alloy.environment.QD_VM == "internal.example.test"'
+          echo "$config" | jq -e '.services.alloy.extra_hosts | index("mimir.internal.example.test=127.0.0.1") != null'
+      - name: On another machine, alloy alone
+        env:
+          QD_SECRETS_DIR: /var/lib/qd-node/observability/secrets
+          QD_MACHINE_NAME: lake-1
+          QD_CORE_ADDR: 10.80.0.10
+        run: |
+          config=$(docker compose --project-name observability --file compose.yml config --format json alloy)
+          echo "$config" | jq -e '.services | keys == ["alloy"]'
+          echo "$config" | jq -e '.services.alloy.environment.QD_VM == "lake-1"'
+          echo "$config" | jq -e '.services.alloy.extra_hosts | index("loki.internal.example.test=10.80.0.10") != null'
