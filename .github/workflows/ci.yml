@@ -1,0 +1,41 @@
+name: CI
+
+# The repository's checks on every pull request, on main and on a manual
+# run: tools/check.sh, and module.yaml parsed and validated by quality-sdk's
+# own `module-manifest` (tools/manifest).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checks
+        run: bash tools/check.sh
+
+  manifest:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt
+      - name: Format
+        run: cargo fmt --manifest-path tools/manifest/Cargo.toml -- --check
+      - name: module.yaml, as an installation's agent reads it
+        run: cargo test --manifest-path tools/manifest/Cargo.toml --locked
