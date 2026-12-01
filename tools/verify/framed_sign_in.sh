@@ -101,5 +101,6 @@ else
   docker logs "$P-grafana" 2>&1 | grep -i -E 'oauth|error' | tail -5
 fi
 
-[ "$FAILED" = 0 ] && echo "PASSED" || echo "FAILED"
-exit "$FAILED"
+if [ "$FAILED" = 0 ]; then echo "PASSED"; else
+  echo "FAILED"; exit 1
+fi
