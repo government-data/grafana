@@ -533,7 +533,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "sum by (device) (rate({__name__=~\"node_network_(receive|transmit)_(errs|drop)_total\",job=\"host\",vm=\"$vm\"}[$__rate_interval]))",
+          "expr": "sum by (device) (rate(node_network_receive_errs_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))\n+ sum by (device) (rate(node_network_transmit_errs_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))\n+ sum by (device) (rate(node_network_receive_drop_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))\n+ sum by (device) (rate(node_network_transmit_drop_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))",
           "legendFormat": "{{device}}",
           "range": true,
           "refId": "A"
