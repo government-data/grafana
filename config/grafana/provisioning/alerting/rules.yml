@@ -4,7 +4,7 @@ apiVersion: 1
 groups:
   - orgId: 1
     name: "machines"
-    folder: "Quality Data · Máquinas / Machines"
+    folder: "Quality Data · Máquinas · Machines"
     interval: "1m"
     rules:
       - uid: "qd-disk-low"
@@ -451,7 +451,7 @@ groups:
         isPaused: false
   - orgId: 1
     name: "orchestrator"
-    folder: "Quality Data · Máquinas / Machines"
+    folder: "Quality Data · Máquinas · Machines"
     interval: "1m"
     rules:
       - uid: "qd-runner-silent"
@@ -592,7 +592,7 @@ groups:
         isPaused: false
   - orgId: 1
     name: "heartbeat"
-    folder: "Quality Data · Máquinas / Machines"
+    folder: "Quality Data · Máquinas · Machines"
     interval: "1m"
     rules:
       - uid: "qd-alerting-heartbeat"

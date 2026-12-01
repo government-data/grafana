@@ -9,7 +9,10 @@
 //   values         placeholder → what replaces `{{placeholder}}` in every
 //                  rule's summary (Grafana's template: `{{ $labels.vm }}`)
 //   groups         [{ name, interval, rules }], one rule group each, all in
-//                  one folder (`Quality Data · <machines.alerts.folder>`)
+//                  one folder (`Quality Data · <es folder> · <en folder>`,
+//                  `machines.alerts.folder`; no "/": Grafana 13 reads it as
+//                  a nested path, and cannot find that path again on the
+//                  next start, so every start would make new folders)
 //   rule           { uid, title, qd_alert, severity (all but the heartbeat),
 //                  expr (PromQL, an instant query A), below | above (the
 //                  threshold C on A), for, noData (default OK), values
@@ -141,9 +144,21 @@ function rule(def, r, texts) {
   };
 }
 
+/**
+ * The rules' one folder, in both languages. A single path segment: Grafana
+ * 13 splits a provisioned folder title on "/" into nested folders and makes
+ * them again on every start.
+ */
+export function alertFolder(texts) {
+  const names = LANGUAGES.map((l) => texts[l]["machines.alerts.folder"]);
+  const folder = `Quality Data · ${[...new Set(names)].join(" · ")}`;
+  if (folder.includes("/")) throw new Error(`bad alert folder title: ${folder}`);
+  return folder;
+}
+
 /** provisioning/alerting/rules.yml's content. */
 export function rules(def, texts) {
-  const folder = `Quality Data · ${LANGUAGES.map((l) => texts[l]["machines.alerts.folder"]).join(" / ")}`;
+  const folder = alertFolder(texts);
   const titles = def.groups.flatMap((g) => g.rules.map((r) => r.title));
   const twice = titles.filter((t, i) => titles.indexOf(t) !== i);
   if (twice.length) throw new Error(`rule titles given twice: ${twice}`);
