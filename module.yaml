@@ -27,6 +27,23 @@ menu:
   # icon-LICENSE.txt).
   icon: icon.svg
   requires: observability:View
+  # It follows the shell's theme and language (core decision 0094): both are
+  # the person's Grafana preferences, applied on the next load.
+  # grafana.ini's default_language stays the fallback before the first call.
+  frame:
+    theme:
+      request:
+        method: PATCH
+        path: api/user/preferences
+        body: { theme: "{theme}" }
+      reload: true
+    lang:
+      values: { es: es-ES, en: en-US }
+      request:
+        method: PATCH
+        path: api/user/preferences
+        body: { language: "{lang}" }
+      reload: true
 
 # Grafana's role is the highest of the `grafana_role` claim's values
 # (compose.yml, GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH); none refuses.
