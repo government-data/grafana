@@ -91,7 +91,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "module-manifest"
 version = "0.1.0"
-source = "git+https://github.com/government-data/sdk?rev=d65df2971a64e00570492a69957f4fa49d21c62c#d65df2971a64e00570492a69957f4fa49d21c62c"
+source = "git+https://github.com/government-data/sdk?rev=47d56b817b43170096078875653ca6543afc4f30#47d56b817b43170096078875653ca6543afc4f30"
 dependencies = [
  "semver",
  "serde",
