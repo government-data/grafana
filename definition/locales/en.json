@@ -25,6 +25,7 @@
   "infra.title": "Infrastructure",
   "operations.alerts": "Certificate and silent machine alerts",
   "operations.certificates": "Certificates ending within 14 days",
+  "operations.node_certificates": "Machine certificates, time left as each node agent sees it (alert under 6 hours)",
   "operations.finished": "Runs finished in the hour before, by kind and result",
   "operations.maintenance_done": "Since the last maintenance done, by scope",
   "operations.maintenance_failed": "Since the last maintenance that failed, by scope",

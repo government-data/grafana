@@ -161,6 +161,18 @@
           }
         },
         {
+          "uid": "qd-node-certificate-low",
+          "title": "node_certificate_low",
+          "qd_alert": "certificate_expiring",
+          "severity": "warning",
+          "expr": "min by (vm) (qd_node_certificate_seconds_left)",
+          "below": 21600,
+          "for": "5m",
+          "values": {
+            "left": "{{ humanizeDuration $values.A.Value }}"
+          }
+        },
+        {
           "uid": "qd-machine-silent",
           "title": "machine_silent",
           "qd_alert": "machine_silent",

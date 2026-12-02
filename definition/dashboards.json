@@ -563,6 +563,21 @@
                   "label": "columns.certificate_left"
                 }
               }
+            },
+            {
+              "type": "table",
+              "title": "operations.node_certificates",
+              "w": 24,
+              "h": 7,
+              "promql": "node_certificates.promql",
+              "columns": {
+                "vm": null,
+                "Value": {
+                  "w": 200,
+                  "unit": "s",
+                  "label": "columns.certificate_left"
+                }
+              }
             }
           ]
         },
