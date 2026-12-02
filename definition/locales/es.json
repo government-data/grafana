@@ -25,6 +25,7 @@
   "infra.title": "Infraestructura",
   "operations.alerts": "Alertas de certificados y de máquinas en silencio",
   "operations.certificates": "Certificados que vencen en 14 días",
+  "operations.node_certificates": "Certificados de las máquinas, tiempo restante según cada agente de nodo (alerta con menos de 6 horas)",
   "operations.finished": "Ejecuciones terminadas en la hora anterior, por tipo y resultado",
   "operations.maintenance_done": "Desde el último mantenimiento hecho, por ámbito",
   "operations.maintenance_failed": "Desde el último mantenimiento fallido, por ámbito",
