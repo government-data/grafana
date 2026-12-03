@@ -28,7 +28,8 @@ the package, mounted read-only (`config/`).
 - `compose.yml`: what the agent runs.
 - `config/`: Grafana, Loki, Mimir, Alloy and the gate.
 - `definition/`, `tools/grafana/`: the dashboards and alerts, defined once
-  and generated into `config/grafana/` in English and Spanish.
+  and generated into `config/grafana/`: the dashboards in Spanish only,
+  the alerts in Spanish and English.
 - `tools/manifest/`: `module.yaml` checked by quality-sdk's own parser.
 - `tools/verify/`: scripts that check external behaviour on throwaway
   containers.
