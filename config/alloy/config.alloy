@@ -7,7 +7,8 @@
 //   metrics  the host's, its own, and those of every container labelled
 //            qd.metrics.port (qd.metrics.path, default /metrics;
 //            qd.metrics.scheme, default http; qd.metrics.auth=metrics-password
-//            for Grafana's basic auth), and the OTLP pushes of the
+//            for Grafana's basic auth), the host's qd-node on a joined
+//            machine (127.0.0.1:9465), and the OTLP pushes of the
 //            machine's containers (RustFS's: it has no Prometheus endpoint)
 //            to https://mimir.<master>/api/v1/push
 //
@@ -179,6 +180,50 @@ prometheus.scrape "labelled_open" {
   scrape_interval = "30s"
   scrape_timeout  = "10s"
   sample_limit    = 5000
+  label_limit     = 20
+  forward_to      = [prometheus.remote_write.master.receiver]
+
+  tls_config {
+    ca_file     = "/run/qd-node/ca.crt"
+    cert_file   = "/run/qd-node/machine.pem"
+    key_file    = "/run/qd-node/machine.pem"
+    server_name = sys.env("QD_VM")
+  }
+}
+
+// --- The host's node agent (core decision 0102): on a joined machine qd-node
+// is a systemd service, no container to label; join.sh opens its metrics on
+// 127.0.0.1:9465, with mutual TLS and the machine's certificate, as the
+// labelled targets. Only where QD_HOST_NODE is `on` (compose.yml: a joined
+// machine); the master's qd-node is the core's labelled `node` container.
+// `job` is `node` as there, so `qd_node_*` reads the same on every machine.
+discovery.relabel "host_node" {
+  targets = [{
+    "__address__" = "127.0.0.1:9465",
+    "__host_node" = sys.env("QD_HOST_NODE"),
+  }]
+
+  rule {
+    source_labels = ["__host_node"]
+    regex         = "on"
+    action        = "keep"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "node"
+  }
+  rule {
+    target_label = "instance"
+    replacement  = "host"
+  }
+}
+
+prometheus.scrape "host_node" {
+  targets         = discovery.relabel.host_node.output
+  scheme          = "https"
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 500
   label_limit     = 20
   forward_to      = [prometheus.remote_write.master.receiver]
 

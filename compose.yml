@@ -300,6 +300,11 @@ services:
       QD_VM: ${QD_MACHINE_NAME:-${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}}
       QD_CORE_NAME: ${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}
       QD_LOG_PROJECTS: ${QD_LOG_PROJECTS:-.+}
+      # On a joined machine (the node agent's QD_MACHINE_NAME) its qd-node
+      # is a host service, no container: scraped at 127.0.0.1:9465
+      # (config/alloy, core decision 0102). Empty on the master, where the
+      # core's `node` container is a labelled target.
+      QD_HOST_NODE: ${QD_MACHINE_NAME:+on}
     tmpfs:
       - /tmp
     volumes:
