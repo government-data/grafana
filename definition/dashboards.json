@@ -1,7 +1,6 @@
 {
   "languages": [
-    "es",
-    "en"
+    "es"
   ],
   "datasources": {
     "loki": {
