@@ -4,31 +4,41 @@
 // the core's tools/grafana, without the app's charts and PostgreSQL
 // (decision 0019, point 3).
 
-import { labelKey, mappings, overrides, thresholds } from "./fields.mjs";
+import { labelKey, overrides } from "./fields.mjs";
 
 export { labelKey } from "./fields.mjs";
 
+/** A chart's look by its style: lines, stacked areas (a resource's used and free) or stacked bars. */
+const STYLES = {
+  lines: { drawStyle: "line", fillOpacity: 0, lineWidth: 1, showPoints: "always", spanNulls: true },
+  area: {
+    drawStyle: "line",
+    fillOpacity: 35,
+    lineWidth: 1,
+    showPoints: "never",
+    spanNulls: true,
+    stacking: { group: "A", mode: "normal" },
+  },
+  bars: { drawStyle: "bars", fillOpacity: 80, lineWidth: 1, stacking: { group: "A", mode: "normal" } },
+};
+
 function timeseries(p) {
-  const lines = p.style === "lines";
   return {
-    custom: lines
-      ? { drawStyle: "line", fillOpacity: 0, lineWidth: 1, showPoints: "always", spanNulls: true }
-      : {
-          drawStyle: "bars",
-          fillOpacity: 80,
-          lineWidth: 1,
-          stacking: { group: "A", mode: "normal" },
-        },
+    custom: STYLES[p.style ?? "bars"],
     // A value that can be negative (a clock's offset) has no floor.
     ...(p.signed ? {} : { min: 0 }),
     unit: p.unit ?? "short",
+    ...(p.decimals !== undefined ? { decimals: p.decimals } : {}),
   };
 }
 
 /** Options and field config of each panel type. */
 function look(p, t) {
-  // `legend: false`: one series, named by the title; no legend.
-  const legend = { calcs: [], displayMode: "list", placement: "bottom", showLegend: p.legend !== false };
+  // `legend: false`: one series, named by the title; no legend. `values`:
+  // a table, each series' last and highest value beside its name.
+  const legend = p.values
+    ? { calcs: ["lastNotNull", "max"], displayMode: "table", placement: "bottom", showLegend: true }
+    : { calcs: [], displayMode: "list", placement: "bottom", showLegend: p.legend !== false };
   const fieldOverrides = overrides(p, t);
   switch (p.type) {
     case "timeseries":
@@ -39,12 +49,7 @@ function look(p, t) {
     case "table":
       return {
         fieldConfig: { defaults: { custom: { filterable: true } }, overrides: fieldOverrides },
-        options: {
-          cellHeight: "sm",
-          showHeader: true,
-          // A pivoted table's rows by its first column.
-          ...(p.pivot ? { sortBy: [{ displayName: t(labelKey(p.pivot.row, p.columns[p.pivot.row])), desc: false }] } : {}),
-        },
+        options: { cellHeight: "sm", showHeader: true },
       };
     case "stat":
       return {
@@ -53,24 +58,17 @@ function look(p, t) {
             color: { mode: "fixed", fixedColor: "text" },
             unit: p.unit ?? "short",
             ...(p.decimals !== undefined ? { decimals: p.decimals } : {}),
-            // A state's texts (`values`) and colours (`thresholds`).
-            ...(p.values ? { mappings: mappings(p.values, t) } : {}),
-            ...(p.thresholds ? { color: { mode: "thresholds" }, thresholds: thresholds(p.thresholds) } : {}),
           },
           overrides: fieldOverrides,
         },
         options: {
-          // Coloured by thresholds, its own or a column's (a usage).
-          colorMode: p.thresholds || Object.values(p.columns ?? {}).some((c) => c?.thresholds) ? "value" : "none",
+          colorMode: "none",
           graphMode: "none",
           justifyMode: "auto",
-          // A pivoted stat: one line per value, its name left (a resource's card).
-          orientation: p.pivot ? "horizontal" : "auto",
+          orientation: "auto",
           reduceOptions: { calcs: ["lastNotNull"], fields: "", values: false },
           // Several series (a legend names them): each value with its name.
-          textMode: typeof p.legend === "string" || p.pivot ? "value_and_name" : "value",
-          // One size for every stat's names and values, whatever its count.
-          text: { titleSize: 14, valueSize: 24 },
+          textMode: typeof p.legend === "string" ? "value_and_name" : "value",
         },
       };
     case "text":
@@ -105,7 +103,7 @@ function target(p, query, datasources) {
       editorMode: "code",
       expr: query,
       ...(typeof p.legend === "string" ? { legendFormat: p.legend } : {}),
-      ...(p.type === "table" || p.pivot ? { format: "table", instant: true, range: false } : { range: true }),
+      ...(p.type === "table" ? { format: "table", instant: true, range: false } : { range: true }),
       refId: "A",
     };
   }
@@ -141,29 +139,11 @@ export function panel(p, id, gridPos, ctx) {
   return out;
 }
 
-/**
- * A table's columns renamed and in their order, the series' time hidden. A
- * pivoted table ({ row, column }) first makes one row per value of the
- * label `row` and one column per value of the label `column`; its first
- * column, which Grafana names `row\column`, is the column alias `row` (a
- * stat's values are the other columns of its one row).
- */
+/** A table's columns renamed, the series' time hidden. */
 function transformations(p, t) {
   const columns = Object.entries(p.columns ?? {});
   if (!columns.length) return [];
-  const steps = [];
-  const name = (alias) => (p.pivot && alias === p.pivot.row ? `${alias}\\${p.pivot.column}` : alias);
-  if (p.pivot) {
-    steps.push({
-      id: "groupingToMatrix",
-      options: { columnField: p.pivot.column, rowField: p.pivot.row, valueField: "Value" },
-    });
-  }
-  const renameByName = Object.fromEntries(columns.map(([a, s]) => [name(a), t(labelKey(a, s))]));
-  const indexByName = p.pivot ? Object.fromEntries(columns.map(([a], i) => [name(a), i])) : {};
+  const renameByName = Object.fromEntries(columns.map(([a, s]) => [a, t(labelKey(a, s))]));
   const excludeByName = p.type === "table" && p.promql ? { Time: true } : {};
-  // A pivoted stat shows its values alone, not the row's name.
-  if (p.pivot && p.type !== "table") excludeByName[name(p.pivot.row)] = true;
-  steps.push({ id: "organize", options: { excludeByName, indexByName, renameByName } });
-  return steps;
+  return [{ id: "organize", options: { excludeByName, indexByName: {}, renameByName } }];
 }

@@ -28,7 +28,7 @@ export function mappings(values, t) {
 }
 
 /** Thresholds from [value, colour] steps, the first's value null (the base). */
-export const thresholds = (steps) => ({
+const thresholds = (steps) => ({
   mode: "absolute",
   steps: steps.map(([value, color]) => ({ color, value })),
 });
@@ -51,9 +51,29 @@ function properties(spec, t) {
   return out;
 }
 
-/** Field overrides by the renamed column: width, unit, decimals, values. */
+/**
+ * A chart's series by the name its legend gives (`{{kind}}`): its name in
+ * the catalogue (label), colour, and, for a share beside amounts (right),
+ * its own axis on the right, a dashed line outside the stack.
+ */
+function series(p, t) {
+  return Object.entries(p.series ?? {}).map(([name, spec]) => {
+    const props = [{ id: "displayName", value: t(spec.label) }, ...properties(spec, t)];
+    if (spec.right) {
+      props.push(
+        { id: "custom.axisPlacement", value: "right" },
+        { id: "custom.stacking", value: { group: "A", mode: "none" } },
+        { id: "custom.fillOpacity", value: 0 },
+        { id: "custom.lineStyle", value: { dash: [10, 10], fill: "dash" } },
+      );
+    }
+    return { matcher: { id: "byName", options: name }, properties: props };
+  });
+}
+
+/** Field overrides by the renamed column (width, unit, decimals, values) or series. */
 export function overrides(p, t) {
-  const out = [];
+  const out = series(p, t);
   for (const [alias, raw] of Object.entries(p.columns ?? {})) {
     const spec = columnSpec(raw);
     const props = properties(spec, t);

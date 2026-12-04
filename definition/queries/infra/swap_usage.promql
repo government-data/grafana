@@ -1,4 +1,0 @@
-label_replace(label_replace(sum(node_memory_SwapTotal_bytes{job="host",vm="$vm"}), "kind", "total", "", ""), "resource", "swap", "", "")
-or label_replace(label_replace(sum(node_memory_SwapTotal_bytes{job="host",vm="$vm"} - node_memory_SwapFree_bytes{job="host",vm="$vm"}), "kind", "used", "", ""), "resource", "swap", "", "")
-or label_replace(label_replace(sum(node_memory_SwapFree_bytes{job="host",vm="$vm"}), "kind", "free", "", ""), "resource", "swap", "", "")
-or label_replace(label_replace(sum(100 * (node_memory_SwapTotal_bytes{job="host",vm="$vm"} - node_memory_SwapFree_bytes{job="host",vm="$vm"}) / clamp_min(node_memory_SwapTotal_bytes{job="host",vm="$vm"}, 1)), "kind", "pct", "", ""), "resource", "swap", "", "")

@@ -25,7 +25,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "CPU",
+      "title": "CPU y memoria",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -37,11 +37,11 @@
     },
     {
       "id": 2,
-      "type": "stat",
-      "title": "CPU (últimos 5 minutos)",
+      "type": "timeseries",
+      "title": "CPU (núcleos)",
       "gridPos": {
-        "h": 8,
-        "w": 6,
+        "h": 10,
+        "w": 12,
         "x": 0,
         "y": 1
       },
@@ -56,76 +56,79 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "label_replace(label_replace(\n    count(count by (cpu) (node_cpu_seconds_total{job=\"host\",vm=\"$vm\"}))\n  , \"kind\", \"total\", \"\", \"\"), \"resource\", \"cpu\", \"\", \"\")\nor label_replace(label_replace(\n    sum(rate(node_cpu_seconds_total{job=\"host\",vm=\"$vm\",mode!=\"idle\"}[5m]))\n  , \"kind\", \"used\", \"\", \"\"), \"resource\", \"cpu\", \"\", \"\")\nor label_replace(label_replace(\n    count(count by (cpu) (node_cpu_seconds_total{job=\"host\",vm=\"$vm\"}))\n    - sum(rate(node_cpu_seconds_total{job=\"host\",vm=\"$vm\",mode!=\"idle\"}[5m]))\n  , \"kind\", \"free\", \"\", \"\"), \"resource\", \"cpu\", \"\", \"\")\nor label_replace(label_replace(\n    100 * sum(rate(node_cpu_seconds_total{job=\"host\",vm=\"$vm\",mode!=\"idle\"}[5m]))\n    / count(count by (cpu) (node_cpu_seconds_total{job=\"host\",vm=\"$vm\"}))\n  , \"kind\", \"pct\", \"\", \"\"), \"resource\", \"cpu\", \"\", \"\")",
-          "format": "table",
-          "instant": true,
-          "range": false,
+          "expr": "label_replace(sum(rate(node_cpu_seconds_total{job=\"host\",vm=\"$vm\",mode!=\"idle\"}[$__rate_interval])), \"kind\", \"1-used\", \"\", \"\")\nor label_replace(clamp_min(count(count by (cpu) (node_cpu_seconds_total{job=\"host\",vm=\"$vm\"})) - sum(rate(node_cpu_seconds_total{job=\"host\",vm=\"$vm\",mode!=\"idle\"}[$__rate_interval])), 0), \"kind\", \"2-free\", \"\", \"\")\nor label_replace(100 * sum(rate(node_cpu_seconds_total{job=\"host\",vm=\"$vm\",mode!=\"idle\"}[$__rate_interval])) / count(count by (cpu) (node_cpu_seconds_total{job=\"host\",vm=\"$vm\"})), \"kind\", \"3-share\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
           "refId": "A"
         }
       ],
+      "maxDataPoints": 100,
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 35,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
           },
-          "unit": "short"
+          "min": 0,
+          "unit": "short",
+          "decimals": 2
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Núcleos"
+              "options": "1-used"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "short"
+                "id": "displayName",
+                "value": "Usado"
               },
               {
-                "id": "decimals",
-                "value": 0
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "En uso"
+              "options": "2-free"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "short"
+                "id": "displayName",
+                "value": "Libre"
               },
               {
-                "id": "decimals",
-                "value": 2
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Libres"
+              "options": "3-share"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "short"
+                "id": "displayName",
+                "value": "Consumo (%)"
               },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Uso"
-            },
-            "properties": [
               {
                 "id": "unit",
                 "value": "percent"
@@ -135,29 +138,43 @@
                 "value": 1
               },
               {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
                 "id": "color",
                 "value": {
-                  "mode": "thresholds"
+                  "mode": "fixed",
+                  "fixedColor": "blue"
                 }
               },
               {
-                "id": "thresholds",
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.stacking",
                 "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 75
-                    },
-                    {
-                      "color": "red",
-                      "value": 90
-                    }
-                  ]
+                  "group": "A",
+                  "mode": "none"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
                 }
               }
             ]
@@ -165,64 +182,29 @@
         ]
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "reduceOptions": {
+        "legend": {
           "calcs": [
-            "lastNotNull"
+            "lastNotNull",
+            "max"
           ],
-          "fields": "",
-          "values": false
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
         },
-        "textMode": "value_and_name",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 24
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
-      },
-      "transformations": [
-        {
-          "id": "groupingToMatrix",
-          "options": {
-            "columnField": "kind",
-            "rowField": "resource",
-            "valueField": "Value"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "resource\\kind": true
-            },
-            "indexByName": {
-              "resource\\kind": 0,
-              "total": 1,
-              "used": 2,
-              "free": 3,
-              "pct": 4
-            },
-            "renameByName": {
-              "resource\\kind": "Recurso",
-              "total": "Núcleos",
-              "used": "En uso",
-              "free": "Libres",
-              "pct": "Uso"
-            }
-          }
-        }
-      ]
+      }
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "CPU usada, por modo (%)",
+      "title": "Memoria",
       "gridPos": {
-        "h": 8,
-        "w": 9,
-        "x": 6,
+        "h": 10,
+        "w": 12,
+        "x": 12,
         "y": 1
       },
       "datasource": {
@@ -236,8 +218,8 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "100 * sum by (mode) (rate(node_cpu_seconds_total{job=\"host\",vm=\"$vm\",mode!=\"idle\"}[$__rate_interval])) / scalar(count(count by (cpu) (node_cpu_seconds_total{job=\"host\",vm=\"$vm\"})))",
-          "legendFormat": "{{mode}}",
+          "expr": "label_replace(sum(node_memory_MemTotal_bytes{job=\"host\",vm=\"$vm\"} - node_memory_MemAvailable_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"1-used\", \"\", \"\")\nor label_replace(sum(node_memory_MemAvailable_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"2-free\", \"\", \"\")\nor label_replace(100 * sum(1 - node_memory_MemAvailable_bytes{job=\"host\",vm=\"$vm\"} / node_memory_MemTotal_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"3-share\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
         }
@@ -247,20 +229,126 @@
         "defaults": {
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 0,
+            "fillOpacity": 35,
             "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
           },
           "min": 0,
-          "unit": "percent"
+          "unit": "bytes"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-used"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Usado"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-free"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Libre"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3-share"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumo (%)"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
-          "calcs": [],
-          "displayMode": "list",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
           "placement": "bottom",
           "showLegend": true
         },
@@ -272,13 +360,26 @@
     },
     {
       "id": 4,
-      "type": "timeseries",
-      "title": "Carga (1 y 5 minutos)",
+      "type": "row",
+      "title": "Sistemas de archivos",
       "gridPos": {
-        "h": 8,
-        "w": 9,
-        "x": 15,
-        "y": 1
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Sistema de archivos ${mountpoint}",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 12
       },
       "datasource": {
         "type": "prometheus",
@@ -291,31 +392,140 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "{__name__=~\"node_load1|node_load5\",job=\"host\",vm=\"$vm\"}",
-          "legendFormat": "{{__name__}}",
+          "expr": "label_replace(max(node_filesystem_size_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"} - node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"}), \"kind\", \"1-used\", \"\", \"\")\nor label_replace(max(node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"}), \"kind\", \"2-free\", \"\", \"\")\nor label_replace(max(100 * (1 - node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"} / node_filesystem_size_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"})), \"kind\", \"3-share\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
         }
       ],
       "maxDataPoints": 100,
+      "repeat": "mountpoint",
+      "repeatDirection": "h",
+      "maxPerRow": 4,
       "fieldConfig": {
         "defaults": {
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 0,
+            "fillOpacity": 35,
             "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
           },
           "min": 0,
-          "unit": "short"
+          "unit": "bytes"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-used"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Usado"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-free"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Libre"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3-share"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Consumo (%)"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
-          "calcs": [],
-          "displayMode": "list",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
           "placement": "bottom",
           "showLegend": true
         },
@@ -326,207 +536,27 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "type": "row",
-      "title": "Memoria",
+      "title": "Red y reloj",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 9
+        "y": 22
       },
       "collapsed": false,
       "panels": []
     },
     {
-      "id": 6,
-      "type": "stat",
-      "title": "Memoria",
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 0,
-        "y": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "label_replace(label_replace(sum(node_memory_MemTotal_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"total\", \"\", \"\"), \"resource\", \"memory\", \"\", \"\")\nor label_replace(label_replace(sum(node_memory_MemTotal_bytes{job=\"host\",vm=\"$vm\"} - node_memory_MemAvailable_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"used\", \"\", \"\"), \"resource\", \"memory\", \"\", \"\")\nor label_replace(label_replace(sum(node_memory_MemAvailable_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"free\", \"\", \"\"), \"resource\", \"memory\", \"\", \"\")\nor label_replace(label_replace(100 * sum(1 - node_memory_MemAvailable_bytes{job=\"host\",vm=\"$vm\"} / node_memory_MemTotal_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"pct\", \"\", \"\"), \"resource\", \"memory\", \"\", \"\")",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Total"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Usado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Libre"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Uso"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 75
-                    },
-                    {
-                      "color": "red",
-                      "value": 90
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 24
-        }
-      },
-      "transformations": [
-        {
-          "id": "groupingToMatrix",
-          "options": {
-            "columnField": "kind",
-            "rowField": "resource",
-            "valueField": "Value"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "resource\\kind": true
-            },
-            "indexByName": {
-              "resource\\kind": 0,
-              "total": 1,
-              "used": 2,
-              "free": 3,
-              "pct": 4
-            },
-            "renameByName": {
-              "resource\\kind": "Recurso",
-              "total": "Total",
-              "used": "Usado",
-              "free": "Libre",
-              "pct": "Uso"
-            }
-          }
-        }
-      ]
-    },
-    {
       "id": 7,
       "type": "timeseries",
-      "title": "Uso en el tiempo (%)",
+      "title": "Red",
       "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 6,
-        "y": 10
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 23
       },
       "datasource": {
         "type": "prometheus",
@@ -539,7 +569,8 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"host\",vm=\"$vm\"} / node_memory_MemTotal_bytes{job=\"host\",vm=\"$vm\"})",
+          "expr": "label_replace(sum(rate(node_network_receive_bytes_total{job=\"host\",vm=\"$vm\"}[$__rate_interval])), \"kind\", \"1-in\", \"\", \"\")\nor label_replace(sum(rate(node_network_transmit_bytes_total{job=\"host\",vm=\"$vm\"}[$__rate_interval])), \"kind\", \"2-out\", \"\", \"\")\nor label_replace(sum(rate(node_network_receive_errs_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]) + rate(node_network_receive_drop_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]) + rate(node_network_transmit_drop_total{job=\"host\",vm=\"$vm\"}[$__rate_interval])), \"kind\", \"3-errors\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
         }
@@ -549,22 +580,120 @@
         "defaults": {
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 0,
+            "fillOpacity": 35,
             "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
           },
           "min": 0,
-          "unit": "percent"
+          "unit": "Bps"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-in"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Entrante"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-out"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Saliente"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3-errors"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Errores y descartes (paquetes/s)"
+              },
+              {
+                "id": "unit",
+                "value": "pps"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
-          "calcs": [],
-          "displayMode": "list",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
           "placement": "bottom",
-          "showLegend": false
+          "showLegend": true
         },
         "tooltip": {
           "mode": "multi",
@@ -574,747 +703,13 @@
     },
     {
       "id": 8,
-      "type": "stat",
-      "title": "Swap",
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 12,
-        "y": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "label_replace(label_replace(sum(node_memory_SwapTotal_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"total\", \"\", \"\"), \"resource\", \"swap\", \"\", \"\")\nor label_replace(label_replace(sum(node_memory_SwapTotal_bytes{job=\"host\",vm=\"$vm\"} - node_memory_SwapFree_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"used\", \"\", \"\"), \"resource\", \"swap\", \"\", \"\")\nor label_replace(label_replace(sum(node_memory_SwapFree_bytes{job=\"host\",vm=\"$vm\"}), \"kind\", \"free\", \"\", \"\"), \"resource\", \"swap\", \"\", \"\")\nor label_replace(label_replace(sum(100 * (node_memory_SwapTotal_bytes{job=\"host\",vm=\"$vm\"} - node_memory_SwapFree_bytes{job=\"host\",vm=\"$vm\"}) / clamp_min(node_memory_SwapTotal_bytes{job=\"host\",vm=\"$vm\"}, 1)), \"kind\", \"pct\", \"\", \"\"), \"resource\", \"swap\", \"\", \"\")",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Total"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Usado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Libre"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Uso"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 75
-                    },
-                    {
-                      "color": "red",
-                      "value": 90
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 24
-        }
-      },
-      "transformations": [
-        {
-          "id": "groupingToMatrix",
-          "options": {
-            "columnField": "kind",
-            "rowField": "resource",
-            "valueField": "Value"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "resource\\kind": true
-            },
-            "indexByName": {
-              "resource\\kind": 0,
-              "total": 1,
-              "used": 2,
-              "free": 3,
-              "pct": 4
-            },
-            "renameByName": {
-              "resource\\kind": "Recurso",
-              "total": "Total",
-              "used": "Usado",
-              "free": "Libre",
-              "pct": "Uso"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 9,
       "type": "timeseries",
-      "title": "Uso en el tiempo (%)",
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 18,
-        "y": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "100 * (node_memory_SwapTotal_bytes{job=\"host\",vm=\"$vm\"} - node_memory_SwapFree_bytes{job=\"host\",vm=\"$vm\"}) / clamp_min(node_memory_SwapTotal_bytes{job=\"host\",vm=\"$vm\"}, 1)",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "maxDataPoints": 100,
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
-          },
-          "min": 0,
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 10,
-      "type": "row",
-      "title": "Sistemas de archivos",
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 18
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 11,
-      "type": "stat",
-      "title": "Sistema de archivos ${mountpoint}",
-      "gridPos": {
-        "h": 6,
-        "w": 24,
-        "x": 0,
-        "y": 19
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "label_replace(max by (mountpoint) (node_filesystem_size_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"}), \"kind\", \"total\", \"\", \"\")\nor label_replace(max by (mountpoint) (node_filesystem_size_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"} - node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"}), \"kind\", \"used\", \"\", \"\")\nor label_replace(max by (mountpoint) (node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"}), \"kind\", \"free\", \"\", \"\")\nor label_replace(max by (mountpoint) (100 * (1 - node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"} / node_filesystem_size_bytes{job=\"host\",vm=\"$vm\",mountpoint=\"$mountpoint\"})), \"kind\", \"pct\", \"\", \"\")",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "repeat": "mountpoint",
-      "repeatDirection": "h",
-      "maxPerRow": 4,
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Total"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Usado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Libre"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Uso"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 75
-                    },
-                    {
-                      "color": "red",
-                      "value": 90
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 24
-        }
-      },
-      "transformations": [
-        {
-          "id": "groupingToMatrix",
-          "options": {
-            "columnField": "kind",
-            "rowField": "mountpoint",
-            "valueField": "Value"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "mountpoint\\kind": true
-            },
-            "indexByName": {
-              "mountpoint\\kind": 0,
-              "total": 1,
-              "used": 2,
-              "free": 3,
-              "pct": 4
-            },
-            "renameByName": {
-              "mountpoint\\kind": "Punto de montaje",
-              "total": "Total",
-              "used": "Usado",
-              "free": "Libre",
-              "pct": "Uso"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 12,
-      "type": "timeseries",
-      "title": "Uso en el tiempo (%)",
-      "gridPos": {
-        "h": 8,
-        "w": 9,
-        "x": 0,
-        "y": 25
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\"} / node_filesystem_size_bytes{job=\"host\",vm=\"$vm\"})",
-          "legendFormat": "{{mountpoint}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "maxDataPoints": 100,
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
-          },
-          "min": 0,
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 13,
-      "type": "stat",
-      "title": "Días hasta llenarse",
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 9,
-        "y": 25
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "clamp_max(node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\"} / clamp_min(-deriv(node_filesystem_avail_bytes{job=\"host\",vm=\"$vm\"}[6h]), 1e-6) / 86400, 365)",
-          "legendFormat": "{{mountpoint}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "unit": "none",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 24
-        }
-      },
-      "description": "Al ritmo de las últimas 6 horas; 365 si no se llena."
-    },
-    {
-      "id": 14,
-      "type": "timeseries",
-      "title": "Lecturas y escrituras de disco",
-      "gridPos": {
-        "h": 8,
-        "w": 9,
-        "x": 15,
-        "y": 25
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "sum by (direction) (label_replace(rate(node_disk_read_bytes_total{job=\"host\",vm=\"$vm\",device!~\"sr[0-9]+\"}[$__rate_interval]), \"direction\", \"read\", \"\", \"\") or label_replace(rate(node_disk_written_bytes_total{job=\"host\",vm=\"$vm\",device!~\"sr[0-9]+\"}[$__rate_interval]), \"direction\", \"write\", \"\", \"\"))",
-          "legendFormat": "{{direction}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "maxDataPoints": 100,
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
-          },
-          "min": 0,
-          "unit": "Bps"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 15,
-      "type": "row",
-      "title": "Red",
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 33
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 16,
-      "type": "timeseries",
-      "title": "Red entrante y saliente",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 34
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "sum by (device, direction) (label_replace(rate(node_network_receive_bytes_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]), \"direction\", \"in\", \"\", \"\") or label_replace(rate(node_network_transmit_bytes_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]), \"direction\", \"out\", \"\", \"\"))",
-          "legendFormat": "{{device}} {{direction}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "maxDataPoints": 100,
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
-          },
-          "min": 0,
-          "unit": "Bps"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 17,
-      "type": "timeseries",
-      "title": "Errores y descartes de red",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 34
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "sum by (device) (rate(node_network_receive_errs_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))\n+ sum by (device) (rate(node_network_transmit_errs_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))\n+ sum by (device) (rate(node_network_receive_drop_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))\n+ sum by (device) (rate(node_network_transmit_drop_total{job=\"host\",vm=\"$vm\"}[$__rate_interval]))",
-          "legendFormat": "{{device}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "maxDataPoints": 100,
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "lineWidth": 1,
-            "showPoints": "always",
-            "spanNulls": true
-          },
-          "min": 0,
-          "unit": "pps"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 18,
-      "type": "row",
       "title": "Reloj",
       "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 42
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 19,
-      "type": "timeseries",
-      "title": "Desfase del reloj",
-      "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 12,
-        "x": 0,
-        "y": 43
+        "x": 12,
+        "y": 23
       },
       "datasource": {
         "type": "prometheus",
@@ -1327,7 +722,8 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "node_timex_offset_seconds{job=\"host\",vm=\"$vm\"}",
+          "expr": "label_replace(max(node_timex_offset_seconds{job=\"host\",vm=\"$vm\"}), \"kind\", \"1-offset\", \"\", \"\")\nor label_replace(min(node_timex_sync_status{job=\"host\",vm=\"$vm\"}), \"kind\", \"2-sync\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
         }
@@ -1344,14 +740,97 @@
           },
           "unit": "s"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-offset"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Desfase"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-sync"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sincronizado (1 sí, 0 no)"
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
-          "calcs": [],
-          "displayMode": "list",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
           "placement": "bottom",
-          "showLegend": false
+          "showLegend": true
         },
         "tooltip": {
           "mode": "multi",
@@ -1360,110 +839,27 @@
       }
     },
     {
-      "id": 20,
-      "type": "stat",
-      "title": "Reloj sincronizado",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 43
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "mimir"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "mimir"
-          },
-          "editorMode": "code",
-          "expr": "node_timex_sync_status{job=\"host\",vm=\"$vm\"}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "index": 0,
-                  "text": "No"
-                },
-                "1": {
-                  "index": 1,
-                  "text": "Sí"
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 24
-        }
-      }
-    },
-    {
-      "id": 21,
+      "id": 9,
       "type": "row",
       "title": "Alertas",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 51
+        "y": 33
       },
       "collapsed": false,
       "panels": []
     },
     {
-      "id": 22,
+      "id": 10,
       "type": "alertlist",
       "title": "Alertas activas de esta máquina",
       "gridPos": {
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 52
+        "y": 34
       },
       "datasource": {
         "type": "datasource",

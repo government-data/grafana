@@ -1,4 +1,0 @@
-label_replace(max by (mountpoint) (node_filesystem_size_bytes{job="host",vm="$vm",mountpoint="$mountpoint"}), "kind", "total", "", "")
-or label_replace(max by (mountpoint) (node_filesystem_size_bytes{job="host",vm="$vm",mountpoint="$mountpoint"} - node_filesystem_avail_bytes{job="host",vm="$vm",mountpoint="$mountpoint"}), "kind", "used", "", "")
-or label_replace(max by (mountpoint) (node_filesystem_avail_bytes{job="host",vm="$vm",mountpoint="$mountpoint"}), "kind", "free", "", "")
-or label_replace(max by (mountpoint) (100 * (1 - node_filesystem_avail_bytes{job="host",vm="$vm",mountpoint="$mountpoint"} / node_filesystem_size_bytes{job="host",vm="$vm",mountpoint="$mountpoint"})), "kind", "pct", "", "")
