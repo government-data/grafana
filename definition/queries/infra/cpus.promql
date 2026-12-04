@@ -1,0 +1,1 @@
+count(count by (cpu) (node_cpu_seconds_total{job="host",vm="$vm"}))

@@ -56,7 +56,8 @@ function look(p, t) {
           justifyMode: "auto",
           orientation: "auto",
           reduceOptions: { calcs: ["lastNotNull"], fields: "", values: false },
-          textMode: "value",
+          // Several series (a legend names them): each value with its name.
+          textMode: p.legend ? "value_and_name" : "value",
         },
       };
     case "text":

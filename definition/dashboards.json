@@ -44,6 +44,71 @@
       "panels": [
         {
           "type": "row",
+          "title": "infra.row_resources",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "stat",
+              "title": "infra.cpus",
+              "w": 6,
+              "h": 4,
+              "promql": "cpus.promql",
+              "unit": "short",
+              "decimals": 0
+            },
+            {
+              "type": "stat",
+              "title": "infra.memory_total",
+              "w": 6,
+              "h": 4,
+              "promql": "memory_total.promql",
+              "unit": "bytes",
+              "decimals": 1
+            },
+            {
+              "type": "stat",
+              "title": "infra.swap_total",
+              "w": 6,
+              "h": 4,
+              "promql": "swap_total.promql",
+              "unit": "bytes",
+              "decimals": 1
+            },
+            {
+              "type": "stat",
+              "title": "infra.uptime",
+              "w": 6,
+              "h": 4,
+              "promql": "uptime.promql",
+              "unit": "s",
+              "decimals": 1
+            },
+            {
+              "type": "stat",
+              "title": "infra.filesystem_size",
+              "w": 12,
+              "h": 4,
+              "promql": "filesystem_size.promql",
+              "unit": "bytes",
+              "decimals": 1,
+              "legend": "{{mountpoint}}"
+            },
+            {
+              "type": "stat",
+              "title": "infra.filesystem_free",
+              "w": 12,
+              "h": 4,
+              "promql": "filesystem_free.promql",
+              "unit": "bytes",
+              "decimals": 1,
+              "legend": "{{mountpoint}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
           "title": "infra.row_cpu",
           "w": 24,
           "h": 1,
