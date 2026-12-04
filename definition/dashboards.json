@@ -27,6 +27,14 @@
       "datasource": "mimir",
       "query": "label_values(orchestrator_queue_ready_runs, engine)",
       "multi": true
+    },
+    "mountpoint": {
+      "kind": "query",
+      "datasource": "mimir",
+      "query": "label_values(node_filesystem_size_bytes{job=\"host\",vm=\"$vm\"}, mountpoint)",
+      "multi": true,
+      "repeat": true,
+      "hide": true
     }
   },
   "dashboards": [
@@ -39,7 +47,8 @@
       ],
       "time": "now-24h",
       "variables": [
-        "vm"
+        "vm",
+        "mountpoint"
       ],
       "panels": [
         {
@@ -50,23 +59,17 @@
           "open": true,
           "panels": [
             {
-              "type": "table",
-              "title": "infra.cpu_usage",
-              "w": 24,
-              "h": 4,
+              "type": "stat",
+              "title": "infra.cpu_card",
+              "w": 6,
+              "h": 8,
               "promql": "cpu_usage.promql",
               "pivot": {
                 "row": "resource",
                 "column": "kind"
               },
               "columns": {
-                "resource": {
-                  "w": 160,
-                  "label": "columns.resource",
-                  "values": {
-                    "cpu": "infra.resource_cpu"
-                  }
-                },
+                "resource": null,
                 "total": {
                   "unit": "short",
                   "decimals": 0,
@@ -83,12 +86,8 @@
                   "label": "columns.cores_free"
                 },
                 "pct": {
-                  "w": 200,
                   "unit": "percent",
                   "decimals": 1,
-                  "min": 0,
-                  "max": 100,
-                  "bar": true,
                   "label": "columns.used_pct",
                   "thresholds": [
                     [
@@ -111,7 +110,7 @@
               "type": "timeseries",
               "style": "lines",
               "title": "infra.cpu",
-              "w": 12,
+              "w": 9,
               "h": 8,
               "promql": "cpu.promql",
               "unit": "percent",
@@ -121,7 +120,7 @@
               "type": "timeseries",
               "style": "lines",
               "title": "infra.load",
-              "w": 12,
+              "w": 9,
               "h": 8,
               "promql": "load.promql",
               "unit": "short",
@@ -137,24 +136,17 @@
           "open": true,
           "panels": [
             {
-              "type": "table",
-              "title": "infra.memory_usage",
-              "w": 24,
-              "h": 5,
+              "type": "stat",
+              "title": "infra.memory_card",
+              "w": 6,
+              "h": 8,
               "promql": "memory_usage.promql",
               "pivot": {
                 "row": "resource",
                 "column": "kind"
               },
               "columns": {
-                "resource": {
-                  "w": 160,
-                  "label": "columns.resource",
-                  "values": {
-                    "memory": "infra.resource_memory",
-                    "swap": "infra.resource_swap"
-                  }
-                },
+                "resource": null,
                 "total": {
                   "unit": "bytes",
                   "decimals": 1,
@@ -171,12 +163,8 @@
                   "label": "columns.free"
                 },
                 "pct": {
-                  "w": 200,
                   "unit": "percent",
                   "decimals": 1,
-                  "min": 0,
-                  "max": 100,
-                  "bar": true,
                   "label": "columns.used_pct",
                   "thresholds": [
                     [
@@ -199,46 +187,24 @@
               "type": "timeseries",
               "style": "lines",
               "title": "infra.memory",
-              "w": 12,
+              "w": 6,
               "h": 8,
               "promql": "memory.promql",
               "unit": "percent",
-              "legend": "{{vm}}"
+              "legend": false
             },
             {
-              "type": "timeseries",
-              "style": "lines",
-              "title": "infra.swap",
-              "w": 12,
+              "type": "stat",
+              "title": "infra.swap_card",
+              "w": 6,
               "h": 8,
-              "promql": "swap.promql",
-              "unit": "percent",
-              "legend": "{{vm}}"
-            }
-          ]
-        },
-        {
-          "type": "row",
-          "title": "infra.row_filesystems",
-          "w": 24,
-          "h": 1,
-          "open": true,
-          "panels": [
-            {
-              "type": "table",
-              "title": "infra.filesystem_usage",
-              "w": 24,
-              "h": 6,
-              "promql": "filesystem_usage.promql",
+              "promql": "swap_usage.promql",
               "pivot": {
-                "row": "mountpoint",
+                "row": "resource",
                 "column": "kind"
               },
               "columns": {
-                "mountpoint": {
-                  "w": 160,
-                  "label": "columns.mountpoint"
-                },
+                "resource": null,
                 "total": {
                   "unit": "bytes",
                   "decimals": 1,
@@ -255,12 +221,8 @@
                   "label": "columns.free"
                 },
                 "pct": {
-                  "w": 200,
                   "unit": "percent",
                   "decimals": 1,
-                  "min": 0,
-                  "max": 100,
-                  "bar": true,
                   "label": "columns.used_pct",
                   "thresholds": [
                     [
@@ -282,8 +244,76 @@
             {
               "type": "timeseries",
               "style": "lines",
+              "title": "infra.swap",
+              "w": 6,
+              "h": 8,
+              "promql": "swap.promql",
+              "unit": "percent",
+              "legend": false
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "infra.row_filesystems",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "stat",
+              "title": "infra.filesystem_card",
+              "w": 24,
+              "h": 6,
+              "promql": "filesystem_usage.promql",
+              "pivot": {
+                "row": "mountpoint",
+                "column": "kind"
+              },
+              "columns": {
+                "mountpoint": null,
+                "total": {
+                  "unit": "bytes",
+                  "decimals": 1,
+                  "label": "columns.total"
+                },
+                "used": {
+                  "unit": "bytes",
+                  "decimals": 1,
+                  "label": "columns.used"
+                },
+                "free": {
+                  "unit": "bytes",
+                  "decimals": 1,
+                  "label": "columns.free"
+                },
+                "pct": {
+                  "unit": "percent",
+                  "decimals": 1,
+                  "label": "columns.used_pct",
+                  "thresholds": [
+                    [
+                      null,
+                      "green"
+                    ],
+                    [
+                      75,
+                      "orange"
+                    ],
+                    [
+                      90,
+                      "red"
+                    ]
+                  ]
+                }
+              },
+              "repeat": "mountpoint"
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
               "title": "infra.filesystems",
-              "w": 12,
+              "w": 9,
               "h": 8,
               "promql": "filesystems.promql",
               "unit": "percent",
@@ -295,19 +325,22 @@
               "w": 6,
               "h": 8,
               "promql": "days_to_full.promql",
-              "unit": "d",
+              "unit": "none",
               "decimals": 0,
-              "legend": "{{mountpoint}}"
+              "legend": "{{mountpoint}}",
+              "description": [
+                "infra.days_to_full.help"
+              ]
             },
             {
               "type": "timeseries",
               "style": "lines",
               "title": "infra.disk_io",
-              "w": 6,
+              "w": 9,
               "h": 8,
               "promql": "disk_io.promql",
               "unit": "Bps",
-              "legend": "{{device}} {{direction}}"
+              "legend": "{{direction}}"
             }
           ]
         },
@@ -355,7 +388,7 @@
               "h": 8,
               "promql": "clock_offset.promql",
               "unit": "s",
-              "legend": "{{vm}}",
+              "legend": false,
               "signed": true
             },
             {
@@ -364,7 +397,21 @@
               "w": 12,
               "h": 8,
               "promql": "clock_sync.promql",
-              "decimals": 0
+              "decimals": 0,
+              "values": {
+                "1": "infra.clock_synced",
+                "0": "infra.clock_not_synced"
+              },
+              "thresholds": [
+                [
+                  null,
+                  "red"
+                ],
+                [
+                  1,
+                  "green"
+                ]
+              ]
             }
           ]
         },
