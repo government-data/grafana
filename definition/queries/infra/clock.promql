@@ -1,0 +1,2 @@
+label_replace(max(node_timex_offset_seconds{job="host",vm="$vm"}), "kind", "1-offset", "", "")
+or label_replace(min(node_timex_sync_status{job="host",vm="$vm"}), "kind", "2-sync", "", "")

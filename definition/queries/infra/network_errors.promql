@@ -1,4 +1,0 @@
-sum by (device) (rate(node_network_receive_errs_total{job="host",vm="$vm"}[$__rate_interval]))
-+ sum by (device) (rate(node_network_transmit_errs_total{job="host",vm="$vm"}[$__rate_interval]))
-+ sum by (device) (rate(node_network_receive_drop_total{job="host",vm="$vm"}[$__rate_interval]))
-+ sum by (device) (rate(node_network_transmit_drop_total{job="host",vm="$vm"}[$__rate_interval]))

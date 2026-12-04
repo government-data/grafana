@@ -236,7 +236,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, engine, line) (rate(orchestrator_run_duration_seconds_bucket{engine=~\"$engine\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, engine, line) (rate(orchestrator_run_duration_seconds_bucket{engine=~\"$engine\"}[$__rate_interval]))) >= 0",
           "legendFormat": "{{engine}} {{line}}",
           "range": true,
           "refId": "A"

@@ -17,16 +17,17 @@
 //   panel         { type, title, w, h, and one of promql: "<file>" (in
 //                 queries/<slug>/, on Mimir), logql: "<expr>" (on Loki), or
 //                 none for a text or alert list panel; type is timeseries
-//                 (style "bars" stacked, the default, or "lines"), table,
-//                 stat (values: a state's texts, thresholds: its colours),
-//                 text, logs or alertlist (Grafana's alerts whose
+//                 (style "bars" stacked, the default, "lines" or "area"), table,
+//                 stat, text, logs or alertlist (Grafana's alerts whose
 //                 labels match `labels`, a matcher that may use the
 //                 variables); unit and decimals; legend: a legend format
 //                 (`{{service}}`); columns: { alias: width | null |
-//                 { w, unit, decimals } } renamed per language; pivot:
-//                 { row, column } for a PromQL table (or stat, one row),
-//                 one row per value of the label `row`, one column per
-//                 value of `column`; repeat: a variable, one panel per value }
+//                 { w, unit, decimals } } renamed per language; series:
+//                 { name: { label, unit, color, min, max, right } } a chart's
+//                 series by the name its legend gives (`1-used`: the
+//                 query names them in the order they stack and list); values: true, the
+//                 legend a table of each one's last and highest; style
+//                 "area" stacks them; repeat: a variable, one panel per value }
 //   row           { type: "row", title, open, panels }: after every other
 //                 panel, holding its own
 // Every string a person reads is a key of locales/<language>.json:
@@ -97,9 +98,8 @@ export function references(def) {
         throw new Error(`${where}: an alert list, and only one, has labels`);
       }
       if (!(p.w > 0 && p.w <= GRID && p.h > 0)) throw new Error(`${where}: bad size`);
-      if (p.pivot && !(["table", "stat"].includes(p.type) && p.promql && p.pivot.row && p.pivot.column && p.columns?.[p.pivot.row] !== undefined)) {
-        throw new Error(`${where}: a pivot is a PromQL table's or stat's { row, column }, its row a column`);
-      }
+      if (p.style && !["bars", "lines", "area"].includes(p.style)) throw new Error(`${where}: unknown style ${p.style}`);
+      if ((p.series || p.values) && p.type !== "timeseries") throw new Error(`${where}: series and values are a chart's`);
       keys.add(p.title);
       if (p.type === "text") keys.add(`${p.title}.text`);
       if (p.promql) files.add(`${d.slug}/${p.promql}`);
@@ -108,7 +108,7 @@ export function references(def) {
         for (const key of Object.values(spec?.values ?? {})) keys.add(key);
       }
       for (const key of p.description ?? []) keys.add(key);
-      for (const key of Object.values(p.values ?? {})) keys.add(key);
+      for (const spec of Object.values(p.series ?? {})) keys.add(spec.label);
     }
   }
   return { keys, files };

@@ -1,0 +1,3 @@
+label_replace(max(node_filesystem_size_bytes{job="host",vm="$vm",mountpoint="$mountpoint"} - node_filesystem_avail_bytes{job="host",vm="$vm",mountpoint="$mountpoint"}), "kind", "1-used", "", "")
+or label_replace(max(node_filesystem_avail_bytes{job="host",vm="$vm",mountpoint="$mountpoint"}), "kind", "2-free", "", "")
+or label_replace(max(100 * (1 - node_filesystem_avail_bytes{job="host",vm="$vm",mountpoint="$mountpoint"} / node_filesystem_size_bytes{job="host",vm="$vm",mountpoint="$mountpoint"})), "kind", "3-share", "", "")
