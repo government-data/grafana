@@ -1,0 +1,1 @@
+node_memory_SwapTotal_bytes{job="host",vm="$vm"}
