@@ -28,7 +28,7 @@ export function mappings(values, t) {
 }
 
 /** Thresholds from [value, colour] steps, the first's value null (the base). */
-const thresholds = (steps) => ({
+export const thresholds = (steps) => ({
   mode: "absolute",
   steps: steps.map(([value, color]) => ({ color, value })),
 });

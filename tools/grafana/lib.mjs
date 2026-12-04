@@ -18,13 +18,15 @@
 //                 queries/<slug>/, on Mimir), logql: "<expr>" (on Loki), or
 //                 none for a text or alert list panel; type is timeseries
 //                 (style "bars" stacked, the default, or "lines"), table,
-//                 stat, text, logs or alertlist (Grafana's alerts whose
+//                 stat (values: a state's texts, thresholds: its colours),
+//                 text, logs or alertlist (Grafana's alerts whose
 //                 labels match `labels`, a matcher that may use the
 //                 variables); unit and decimals; legend: a legend format
 //                 (`{{service}}`); columns: { alias: width | null |
 //                 { w, unit, decimals } } renamed per language; pivot:
-//                 { row, column } for a PromQL table, one row per value of
-//                 the label `row`, one column per value of `column` }
+//                 { row, column } for a PromQL table (or stat, one row),
+//                 one row per value of the label `row`, one column per
+//                 value of `column`; repeat: a variable, one panel per value }
 //   row           { type: "row", title, open, panels }: after every other
 //                 panel, holding its own
 // Every string a person reads is a key of locales/<language>.json:
@@ -95,8 +97,8 @@ export function references(def) {
         throw new Error(`${where}: an alert list, and only one, has labels`);
       }
       if (!(p.w > 0 && p.w <= GRID && p.h > 0)) throw new Error(`${where}: bad size`);
-      if (p.pivot && !(p.type === "table" && p.promql && p.pivot.row && p.pivot.column && p.columns?.[p.pivot.row] !== undefined)) {
-        throw new Error(`${where}: a pivot is a PromQL table's { row, column }, its row a column`);
+      if (p.pivot && !(["table", "stat"].includes(p.type) && p.promql && p.pivot.row && p.pivot.column && p.columns?.[p.pivot.row] !== undefined)) {
+        throw new Error(`${where}: a pivot is a PromQL table's or stat's { row, column }, its row a column`);
       }
       keys.add(p.title);
       if (p.type === "text") keys.add(`${p.title}.text`);
@@ -106,6 +108,7 @@ export function references(def) {
         for (const key of Object.values(spec?.values ?? {})) keys.add(key);
       }
       for (const key of p.description ?? []) keys.add(key);
+      for (const key of Object.values(p.values ?? {})) keys.add(key);
     }
   }
   return { keys, files };
