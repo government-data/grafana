@@ -18,7 +18,9 @@
 //                 queries/<slug>/, on Mimir), logql: "<expr>" (on Loki), or
 //                 none for a text or alert list panel; type is timeseries
 //                 (style "bars" stacked, the default, "lines" or "area"), table,
-//                 stat, text, logs or alertlist (Grafana's alerts whose
+//                 stat (graph: its value over time under it; color, or
+//                 thresholds [[value, colour]…], min, max), text, logs or
+//                 alertlist (Grafana's alerts whose
 //                 labels match `labels`, a matcher that may use the
 //                 variables); unit and decimals; legend: a legend format
 //                 (`{{service}}`); columns: { alias: width | null |
@@ -27,7 +29,9 @@
 //                 series by the name its legend gives (`1-used`: the
 //                 query names them in the order they stack and list); values: true, the
 //                 legend a table of each one's last and highest; style
-//                 "area" stacks them; repeat: a variable, one panel per value }
+//                 "area" stacks them; repeat: a variable, one panel per value;
+//                 pivot: { row, column } a PromQL table's one row per value
+//                 of the label `row`, one column per value of `column` }
 //   row           { type: "row", title, open, panels }: after every other
 //                 panel, holding its own
 // Every string a person reads is a key of locales/<language>.json:
@@ -99,7 +103,11 @@ export function references(def) {
       }
       if (!(p.w > 0 && p.w <= GRID && p.h > 0)) throw new Error(`${where}: bad size`);
       if (p.style && !["bars", "lines", "area"].includes(p.style)) throw new Error(`${where}: unknown style ${p.style}`);
-      if ((p.series || p.values) && p.type !== "timeseries") throw new Error(`${where}: series and values are a chart's`);
+      if (p.values && p.type !== "timeseries") throw new Error(`${where}: values are a chart's`);
+      if (p.series && !["timeseries", "stat"].includes(p.type)) throw new Error(`${where}: series are a chart's or a stat's`);
+      if (p.pivot && !(p.type === "table" && p.promql && p.columns?.[p.pivot.row] !== undefined)) {
+        throw new Error(`${where}: a pivot is a PromQL table's { row, column }, its row a column`);
+      }
       keys.add(p.title);
       if (p.type === "text") keys.add(`${p.title}.text`);
       if (p.promql) files.add(`${d.slug}/${p.promql}`);

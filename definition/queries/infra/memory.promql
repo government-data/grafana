@@ -1,3 +1,1 @@
-label_replace(sum(node_memory_MemTotal_bytes{job="host",vm="$vm"} - node_memory_MemAvailable_bytes{job="host",vm="$vm"}), "kind", "1-used", "", "")
-or label_replace(sum(node_memory_MemAvailable_bytes{job="host",vm="$vm"}), "kind", "2-free", "", "")
-or label_replace(100 * sum(1 - node_memory_MemAvailable_bytes{job="host",vm="$vm"} / node_memory_MemTotal_bytes{job="host",vm="$vm"}), "kind", "3-share", "", "")
+100 * (1 - sum(node_memory_MemAvailable_bytes{job="host",vm="$vm"}) / sum(node_memory_MemTotal_bytes{job="host",vm="$vm"}))
