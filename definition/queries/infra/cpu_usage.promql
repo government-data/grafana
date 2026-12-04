@@ -1,0 +1,14 @@
+label_replace(label_replace(
+    count(count by (cpu) (node_cpu_seconds_total{job="host",vm="$vm"}))
+  , "kind", "total", "", ""), "resource", "cpu", "", "")
+or label_replace(label_replace(
+    sum(rate(node_cpu_seconds_total{job="host",vm="$vm",mode!="idle"}[5m]))
+  , "kind", "used", "", ""), "resource", "cpu", "", "")
+or label_replace(label_replace(
+    count(count by (cpu) (node_cpu_seconds_total{job="host",vm="$vm"}))
+    - sum(rate(node_cpu_seconds_total{job="host",vm="$vm",mode!="idle"}[5m]))
+  , "kind", "free", "", ""), "resource", "cpu", "", "")
+or label_replace(label_replace(
+    100 * sum(rate(node_cpu_seconds_total{job="host",vm="$vm",mode!="idle"}[5m]))
+    / count(count by (cpu) (node_cpu_seconds_total{job="host",vm="$vm"}))
+  , "kind", "pct", "", ""), "resource", "cpu", "", "")

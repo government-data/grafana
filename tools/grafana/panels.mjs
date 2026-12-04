@@ -38,7 +38,12 @@ function look(p, t) {
     case "table":
       return {
         fieldConfig: { defaults: { custom: { filterable: true } }, overrides: fieldOverrides },
-        options: { cellHeight: "sm", showHeader: true },
+        options: {
+          cellHeight: "sm",
+          showHeader: true,
+          // A pivoted table's rows by its first column.
+          ...(p.pivot ? { sortBy: [{ displayName: t(labelKey(p.pivot.row, p.columns[p.pivot.row])), desc: false }] } : {}),
+        },
       };
     case "stat":
       return {
@@ -126,11 +131,26 @@ export function panel(p, id, gridPos, ctx) {
   return out;
 }
 
-/** A table's columns renamed, the series' time hidden. */
+/**
+ * A table's columns renamed and in their order, the series' time hidden. A
+ * pivoted table ({ row, column }) first makes one row per value of the
+ * label `row` and one column per value of the label `column`; its first
+ * column, which Grafana names `row\column`, is the column alias `row`.
+ */
 function transformations(p, t) {
   const columns = Object.entries(p.columns ?? {});
   if (!columns.length) return [];
-  const renameByName = Object.fromEntries(columns.map(([a, s]) => [a, t(labelKey(a, s))]));
+  const steps = [];
+  const name = (alias) => (p.pivot && alias === p.pivot.row ? `${alias}\\${p.pivot.column}` : alias);
+  if (p.pivot) {
+    steps.push({
+      id: "groupingToMatrix",
+      options: { columnField: p.pivot.column, rowField: p.pivot.row, valueField: "Value" },
+    });
+  }
+  const renameByName = Object.fromEntries(columns.map(([a, s]) => [name(a), t(labelKey(a, s))]));
+  const indexByName = p.pivot ? Object.fromEntries(columns.map(([a], i) => [name(a), i])) : {};
   const excludeByName = p.type === "table" && p.promql ? { Time: true } : {};
-  return [{ id: "organize", options: { excludeByName, indexByName: {}, renameByName } }];
+  steps.push({ id: "organize", options: { excludeByName, indexByName, renameByName } });
+  return steps;
 }

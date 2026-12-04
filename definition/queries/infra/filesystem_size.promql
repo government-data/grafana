@@ -1,1 +1,0 @@
-node_filesystem_size_bytes{job="host",vm="$vm"}
