@@ -1,1 +1,0 @@
-node_memory_MemTotal_bytes{job="host",vm="$vm"}

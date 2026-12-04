@@ -22,7 +22,9 @@
 //                 labels match `labels`, a matcher that may use the
 //                 variables); unit and decimals; legend: a legend format
 //                 (`{{service}}`); columns: { alias: width | null |
-//                 { w, unit, decimals } } renamed per language }
+//                 { w, unit, decimals } } renamed per language; pivot:
+//                 { row, column } for a PromQL table, one row per value of
+//                 the label `row`, one column per value of `column` }
 //   row           { type: "row", title, open, panels }: after every other
 //                 panel, holding its own
 // Every string a person reads is a key of locales/<language>.json:
@@ -93,6 +95,9 @@ export function references(def) {
         throw new Error(`${where}: an alert list, and only one, has labels`);
       }
       if (!(p.w > 0 && p.w <= GRID && p.h > 0)) throw new Error(`${where}: bad size`);
+      if (p.pivot && !(p.type === "table" && p.promql && p.pivot.row && p.pivot.column && p.columns?.[p.pivot.row] !== undefined)) {
+        throw new Error(`${where}: a pivot is a PromQL table's { row, column }, its row a column`);
+      }
       keys.add(p.title);
       if (p.type === "text") keys.add(`${p.title}.text`);
       if (p.promql) files.add(`${d.slug}/${p.promql}`);
