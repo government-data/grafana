@@ -154,7 +154,7 @@ services:
       GF_SMTP_HOST: ${GF_SMTP_HOST:-}
       GF_SMTP_USER: ${GF_SMTP_USER:-}
       GF_SMTP_FROM_ADDRESS: ${GF_SMTP_FROM_ADDRESS:-}
-      GF_SMTP_FROM_NAME: ${GF_SMTP_FROM_NAME:-Quality Data}
+      GF_SMTP_FROM_NAME: ${GF_SMTP_FROM_NAME:-Government Data}
       GF_SMTP_STARTTLS_POLICY: ${GF_SMTP_STARTTLS_POLICY:-MandatoryStartTLS}
       # Grafana's [smtp] has no CA file: a private mail server's CA is Go's.
       SSL_CERT_FILE: ${GRAFANA_SMTP_CA_FILE:+/etc/qd/smtp-ca.crt}
