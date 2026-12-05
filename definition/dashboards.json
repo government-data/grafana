@@ -45,7 +45,7 @@
         "quality-data",
         "infra"
       ],
-      "time": "now-24h",
+      "time": "now-1h",
       "variables": [
         "vm",
         "mountpoint"
@@ -169,7 +169,7 @@
           },
           "columns": {
             "resource": {
-              "w": 110,
+              "w": 140,
               "label": "columns.resource",
               "values": {
                 "memory": "infra.resource_memory",
@@ -179,23 +179,20 @@
             "used": {
               "unit": "bytes",
               "decimals": 1,
-              "label": "columns.used",
-              "w": 105
+              "label": "columns.used"
             },
             "free": {
               "unit": "bytes",
               "decimals": 1,
-              "label": "columns.free",
-              "w": 105
+              "label": "columns.free"
             },
             "total": {
               "unit": "bytes",
               "decimals": 1,
-              "label": "columns.total",
-              "w": 105
+              "label": "columns.total"
             },
             "share": {
-              "w": 150,
+              "w": 220,
               "unit": "percent",
               "decimals": 1,
               "min": 0,
