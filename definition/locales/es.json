@@ -8,7 +8,7 @@
   "columns.used_pct": "Uso",
   "columns.vm": "Máquina",
   "description": "Generado desde definition/ con tools/grafana/dashboards.mjs: no se edita aquí ni en Grafana.",
-  "folder": "Quality Data · Monitorización",
+  "folder": "Government Data · Monitorización",
   "infra.alerts": "Alertas activas de esta máquina",
   "infra.clock": "Reloj (desfase)",
   "infra.cpu": "CPU",

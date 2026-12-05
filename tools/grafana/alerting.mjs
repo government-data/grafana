@@ -9,7 +9,7 @@
 //   values         placeholder → what replaces `{{placeholder}}` in every
 //                  rule's summary (Grafana's template: `{{ $labels.vm }}`)
 //   groups         [{ name, interval, rules }], one rule group each, all in
-//                  one folder (`Quality Data · <es folder> · <en folder>`,
+//                  one folder (`Government Data · <es folder> · <en folder>`,
 //                  `machines.alerts.folder`; no "/": Grafana 13 reads it as
 //                  a nested path, and cannot find that path again on the
 //                  next start, so every start would make new folders)
@@ -151,7 +151,7 @@ function rule(def, r, texts) {
  */
 export function alertFolder(texts) {
   const names = LANGUAGES.map((l) => texts[l]["machines.alerts.folder"]);
-  const folder = `Quality Data · ${[...new Set(names)].join(" · ")}`;
+  const folder = `Government Data · ${[...new Set(names)].join(" · ")}`;
   if (folder.includes("/")) throw new Error(`bad alert folder title: ${folder}`);
   return folder;
 }

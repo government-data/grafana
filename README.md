@@ -1,6 +1,6 @@
 # observability
 
-The monitoring module of Quality Data: Grafana with Loki (logs), Mimir
+The monitoring module of Government Data: Grafana with Loki (logs), Mimir
 (metrics) and Alloy (their collector, on every machine). An installation
 adds it with quality-sdk's agent (`qd module add observability`); it then
 appears in the menu as _Monitoring_ for whoever holds `observability:View`.
