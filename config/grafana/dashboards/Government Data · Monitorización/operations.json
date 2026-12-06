@@ -56,7 +56,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "sum by (kind, state) (qd_queue_jobs)",
+          "expr": "sum by (kind, state) (qd_queue_jobs) > 0",
           "legendFormat": "{{kind}} {{state}}",
           "range": true,
           "refId": "A"
@@ -111,7 +111,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "max by (kind) (qd_queue_oldest_ready_seconds)",
+          "expr": "max by (kind) (qd_queue_oldest_ready_seconds) > 0",
           "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
@@ -352,7 +352,7 @@
     {
       "id": 10,
       "type": "table",
-      "title": "Certificados que vencen en 14 días",
+      "title": "Certificados de las máquinas, tiempo restante (alerta con menos de 4 horas)",
       "gridPos": {
         "h": 7,
         "w": 24,
@@ -370,7 +370,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "min by (vm, role) (qd_machine_certificate_expiry_timestamp_seconds) - time() < 14 * 86400",
+          "expr": "min by (vm, role) (qd_machine_certificate_expiry_timestamp_seconds) - time()",
           "format": "table",
           "instant": true,
           "range": false,
@@ -409,6 +409,32 @@
               {
                 "id": "unit",
                 "value": "s"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 14400
+                    },
+                    {
+                      "color": "green",
+                      "value": 21600
+                    }
+                  ]
+                }
               }
             ]
           }
@@ -437,26 +463,99 @@
     },
     {
       "id": 11,
+      "type": "table",
+      "title": "Certificados de las máquinas, tiempo restante según cada agente de nodo (alerta con menos de 6 horas)",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "min by (vm) (qd_node_certificate_seconds_left)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Vence en"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {},
+            "renameByName": {
+              "vm": "Máquina",
+              "Value": "Vence en"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
       "type": "row",
       "title": "Alertas",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 42
       },
       "collapsed": false,
       "panels": []
     },
     {
-      "id": 12,
+      "id": 13,
       "type": "alertlist",
       "title": "Alertas de certificados y de máquinas en silencio",
       "gridPos": {
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 43
       },
       "datasource": {
         "type": "datasource",

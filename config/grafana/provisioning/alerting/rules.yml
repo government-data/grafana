@@ -4,7 +4,7 @@ apiVersion: 1
 groups:
   - orgId: 1
     name: "machines"
-    folder: "Quality Data · Máquinas / Machines"
+    folder: "Government Data · Máquinas · Machines"
     interval: "1m"
     rules:
       - uid: "qd-disk-low"
@@ -415,6 +415,40 @@ groups:
           qd_alert: "certificate_expiring"
           severity: "critical"
         isPaused: false
+      - uid: "qd-node-certificate-low"
+        title: "node_certificate_low"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "min by (vm) (qd_node_certificate_seconds_left)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "lt"
+                    params: [21600]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "5m"
+        annotations:
+          summary_es: "El certificado de {{ $labels.vm }} vence en {{ humanizeDuration $values.A.Value }}"
+          summary_en: "The certificate of {{ $labels.vm }} expires in {{ humanizeDuration $values.A.Value }}"
+        labels:
+          qd_alert: "certificate_expiring"
+          severity: "warning"
+        isPaused: false
       - uid: "qd-machine-silent"
         title: "machine_silent"
         condition: "C"
@@ -451,7 +485,7 @@ groups:
         isPaused: false
   - orgId: 1
     name: "orchestrator"
-    folder: "Quality Data · Máquinas / Machines"
+    folder: "Government Data · Máquinas · Machines"
     interval: "1m"
     rules:
       - uid: "qd-runner-silent"
@@ -592,7 +626,7 @@ groups:
         isPaused: false
   - orgId: 1
     name: "heartbeat"
-    folder: "Quality Data · Máquinas / Machines"
+    folder: "Government Data · Máquinas · Machines"
     interval: "1m"
     rules:
       - uid: "qd-alerting-heartbeat"

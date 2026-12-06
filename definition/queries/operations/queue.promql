@@ -1,1 +1,1 @@
-sum by (kind, state) (qd_queue_jobs)
+sum by (kind, state) (qd_queue_jobs) > 0

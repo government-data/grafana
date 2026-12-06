@@ -6,7 +6,7 @@ on 2026-11-30: the same way of working, for this repo.
 
 ## What this is
 
-The `observability` module of Quality Data, installed by quality-sdk:
+The `observability` module of Government Data, installed by quality-sdk:
 Grafana, Loki, Mimir, Alloy and a Traefik gate, all third-party images
 mirrored by digest; this repository ships their configuration, the
 dashboards and the alerts.

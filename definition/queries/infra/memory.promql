@@ -1,1 +1,1 @@
-100 * (1 - node_memory_MemAvailable_bytes{job="host",vm="$vm"} / node_memory_MemTotal_bytes{job="host",vm="$vm"})
+100 * (1 - sum(node_memory_MemAvailable_bytes{job="host",vm="$vm"}) / sum(node_memory_MemTotal_bytes{job="host",vm="$vm"}))
