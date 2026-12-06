@@ -23,6 +23,9 @@ menu:
   path:
     en: /grafana/
     es: /grafana/
+  # A file of this package, drawn by the core's menu (lucide, see
+  # icon-LICENSE.txt).
+  icon: icon.svg
   requires: observability:View
 
 # Grafana's role is the highest of the `grafana_role` claim's values
