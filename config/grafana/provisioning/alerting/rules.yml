@@ -273,8 +273,8 @@ groups:
         execErrState: "Error"
         for: "10m"
         annotations:
-          summary_es: "La interfaz {{ $labels.device }} de {{ $labels.vm }} tiene {{ humanize $values.A.Value }} errores y descartes por segundo"
-          summary_en: "Interface {{ $labels.device }} on {{ $labels.vm }} has {{ humanize $values.A.Value }} errors and drops per second"
+          summary_es: "La interfaz {{ $labels.device }} de {{ $labels.vm }} tiene {{ with $values.A }}{{ humanize .Value }}{{ end }} errores y descartes por segundo"
+          summary_en: "Interface {{ $labels.device }} on {{ $labels.vm }} has {{ with $values.A }}{{ humanize .Value }}{{ end }} errors and drops per second"
         labels:
           qd_alert: "network_errors"
           severity: "warning"
@@ -618,8 +618,8 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "Se perdieron {{ humanize $values.A.Value }} disparos programados en los últimos 15 minutos"
-          summary_en: "{{ humanize $values.A.Value }} scheduled fires were missed in the last 15 minutes"
+          summary_es: "Se perdieron {{ with $values.A }}{{ humanize .Value }}{{ end }} disparos programados en los últimos 15 minutos"
+          summary_en: "{{ with $values.A }}{{ humanize .Value }}{{ end }} scheduled fires were missed in the last 15 minutes"
         labels:
           qd_alert: "missed_fires"
           severity: "warning"
