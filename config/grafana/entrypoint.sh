@@ -3,8 +3,12 @@
 # module's copy of the master's machine certificate: the alerts' webhook
 # presents it to the core's internal entry point and verifies the core
 # against the installation's CA (contact points generated with those files'
-# paths). Grafana reads them when it provisions, at its start; the agent
-# restarts the module after it renews the copy.
+# paths). Grafana reads them when it provisions, at its start, and the
+# core takes only the serial in use: after a renewal (every 8 hours) the
+# core would refuse every alert. So a watcher looks at the copy every
+# QD_GRAFANA_CHECK_EVERY seconds and, when it changed, stops Grafana (PID
+# 1, TERM), which Docker starts again (`restart: unless-stopped`) on the
+# new files. Nothing else of the module restarts.
 #
 # It checks the agent's values, waits for the machine copy, and copies the
 # package's provisioning into a tmpfs, where Grafana reads it
@@ -19,6 +23,7 @@ FROM=${QD_GRAFANA_PROVISIONING:-/etc/qd/grafana/provisioning}
 NOMAIL=${QD_GRAFANA_WITHOUT_MAIL:-/etc/qd/grafana/without-mail}
 DIR=${QD_GRAFANA_RUN:-/run/qd-grafana}
 WAIT=${QD_GRAFANA_WAIT:-300}
+EVERY=${QD_GRAFANA_CHECK_EVERY:-30}
 
 log() { echo "grafana: $*" >&2; }
 for name in QD_OIDC_ISSUER QD_OIDC_HOST QD_OIDC_PEOPLE_CLIENT_ID QD_CORE_NAME; do
@@ -49,6 +54,20 @@ else
   cp "$NOMAIL/contact-points.yml" "$P/alerting/contact-points.yml"
   log "alerts by webhook only: GRAFANA_ALERT_EMAILS and GF_SMTP_ENABLED=true are not both set"
 fi
+
+# What the agent's files are now. Never printed.
+fingerprint() { cat "$SRC/ca.crt" "$SRC/machine.pem" 2>/dev/null | sha256sum | cut -d' ' -f1; }
+watch() {
+  first=$1
+  while sleep "$EVERY"; do
+    now=$(fingerprint)
+    [ "$now" = "$first" ] && continue
+    log "the machine certificate was renewed: Grafana restarts to read it"
+    kill -TERM 1
+    return
+  done
+}
+(watch "$(fingerprint)" &)
 
 export GF_PATHS_PROVISIONING="$P"
 exec /run.sh "$@"
