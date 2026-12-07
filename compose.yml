@@ -49,9 +49,11 @@
 #
 # The agent's .env: IMAGE_*, QD_SECRETS_DIR, QD_MACHINE_DIR, QD_CORE_NAME,
 # QD_OIDC_ISSUER, QD_OIDC_HOST, QD_OIDC_PEOPLE_CLIENT_ID, QD_LAKE_NAME,
-# QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS, QD_DOCKER_GID.
+# QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS, QD_DOCKER_GID,
+# QD_JOURNAL_GID.
 # On another machine the node agent's: IMAGE_*, QD_MACHINE_DIR,
-# QD_SECRETS_DIR, QD_MACHINE_NAME, QD_CORE_NAME, QD_CORE_ADDR, QD_DOCKER_GID.
+# QD_SECRETS_DIR, QD_MACHINE_NAME, QD_CORE_NAME, QD_CORE_ADDR, QD_DOCKER_GID,
+# QD_JOURNAL_GID.
 # Compose interpolates the whole file whatever service it starts, so every
 # value it requires (`:?`) must be set on every machine, also for
 # `up alloy` alone: the five IMAGE_* (an agent resolves every one this file
@@ -59,8 +61,9 @@
 # QD_CORE_NAME. The other values are checked by the services that read them
 # when they start. `up alloy` alone makes no network (host network) and
 # needs no edge network.
-# QD_DOCKER_GID is the group owning that host's Docker socket; 999 only
-# when an agent could not read it.
+# QD_DOCKER_GID is the group owning that host's Docker socket, and
+# QD_JOURNAL_GID the one owning its /var/log/journal; 999 only when an agent
+# could not read it.
 #
 # Set by a person in the .env (the agent keeps unknown lines), optional:
 #   GRAFANA_ALERT_EMAILS          the alerts' mailboxes, separated by `;`
@@ -111,6 +114,10 @@ secrets:
 
 x-hardened: &hardened
   restart: unless-stopped
+  # Docker's `local` driver rotates (5 files of 20 MB); Alloy reads it over
+  # Docker's API as any other (sdk decision 0027, point 6).
+  logging:
+    driver: local
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
 
@@ -121,6 +128,8 @@ services:
     user: "0:0"
     network_mode: none
     entrypoint: ["/etc/qd/prepare.sh"]
+    logging:
+      driver: local
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     security_opt: ["no-new-privileges:true"]
@@ -285,10 +294,13 @@ services:
     user: "10001:10001"
     read_only: true
     # 473: the image's own group, which owns /var/lib/alloy/data (so its
-    # volume); the Docker socket's group, whose containers' logs it reads.
+    # volume); the Docker socket's group, whose containers' logs it reads;
+    # the journal's group, whose platform units' entries it reads under
+    # /host/root/var/log/journal (sdk decision 0027, point 7).
     group_add:
       - "473"
       - "${QD_DOCKER_GID:-999}"
+      - "${QD_JOURNAL_GID:-999}"
     network_mode: host
     command:
       - run

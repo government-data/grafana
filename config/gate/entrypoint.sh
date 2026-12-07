@@ -66,4 +66,7 @@ exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
   --entrypoints.mimircheck.address=127.0.0.1:9447 \
   --entrypoints.mimircheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
   --ping=true --ping.manualRouting=true \
-  --log.level="${QD_GATE_LOG_LEVEL:-ERROR}" "$@"
+  --log.level="${QD_GATE_LOG_LEVEL:-ERROR}" --log.format=json \
+  --accesslog=true --accesslog.format=json \
+  --accesslog.filters.statuscodes=400-599 --accesslog.filters.retryattempts=true \
+  --accesslog.filters.minduration=2s "$@"
