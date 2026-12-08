@@ -35,8 +35,8 @@ groups:
         execErrState: "Error"
         for: "5m"
         annotations:
-          summary_es: "Queda poco disco en {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ humanizePercentage $values.A.Value }} libre, menos de 10 %"
-          summary_en: "Disk almost full on {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ humanizePercentage $values.A.Value }} free, under 10 %"
+          summary_es: "Queda poco disco en {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} libre, menos de 10 %"
+          summary_en: "Disk almost full on {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} free, under 10 %"
         labels:
           qd_alert: "disk_low"
           severity: "warning"
@@ -69,8 +69,8 @@ groups:
         execErrState: "Error"
         for: "2m"
         annotations:
-          summary_es: "Disco lleno en {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ humanizePercentage $values.A.Value }} libre, menos de 5 %"
-          summary_en: "Disk full on {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ humanizePercentage $values.A.Value }} free, under 5 %"
+          summary_es: "Disco lleno en {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} libre, menos de 5 %"
+          summary_en: "Disk full on {{ $labels.vm }} ({{ $labels.mountpoint }}): {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} free, under 5 %"
         labels:
           qd_alert: "disk_critical"
           severity: "critical"
@@ -137,8 +137,8 @@ groups:
         execErrState: "Error"
         for: "1h"
         annotations:
-          summary_es: "El lago, visto desde {{ $labels.vm }}, está usado en {{ humanizePercentage $values.A.Value }}, más de 80 %, y se llenará en menos de 30 días al ritmo de los últimos 30"
-          summary_en: "The lake, seen from {{ $labels.vm }}, is {{ humanizePercentage $values.A.Value }} used, over 80 %, and will be full within 30 days at the last 30 days' rate"
+          summary_es: "El lago, visto desde {{ $labels.vm }}, está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 80 %, y se llenará en menos de 30 días al ritmo de los últimos 30"
+          summary_en: "The lake, seen from {{ $labels.vm }}, is {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} used, over 80 %, and will be full within 30 days at the last 30 days' rate"
         labels:
           qd_alert: "lake_pool_filling"
           severity: "warning"
@@ -171,8 +171,8 @@ groups:
         execErrState: "Error"
         for: "1h"
         annotations:
-          summary_es: "El lago, visto desde {{ $labels.vm }}, está usado en {{ humanizePercentage $values.A.Value }}, más de 90 %, y se llenará en menos de 30 días al ritmo de los últimos 30"
-          summary_en: "The lake, seen from {{ $labels.vm }}, is {{ humanizePercentage $values.A.Value }} used, over 90 %, and will be full within 30 days at the last 30 days' rate"
+          summary_es: "El lago, visto desde {{ $labels.vm }}, está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 90 %, y se llenará en menos de 30 días al ritmo de los últimos 30"
+          summary_en: "The lake, seen from {{ $labels.vm }}, is {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} used, over 90 %, and will be full within 30 days at the last 30 days' rate"
         labels:
           qd_alert: "lake_pool_filling"
           severity: "critical"
@@ -205,8 +205,8 @@ groups:
         execErrState: "Error"
         for: "10m"
         annotations:
-          summary_es: "Poca memoria en {{ $labels.vm }}: {{ humanizePercentage $values.A.Value }} disponible, menos de 10 %"
-          summary_en: "Low memory on {{ $labels.vm }}: {{ humanizePercentage $values.A.Value }} available, under 10 %"
+          summary_es: "Poca memoria en {{ $labels.vm }}: {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} disponible, menos de 10 %"
+          summary_en: "Low memory on {{ $labels.vm }}: {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} available, under 10 %"
         labels:
           qd_alert: "memory_low"
           severity: "warning"
@@ -239,8 +239,8 @@ groups:
         execErrState: "Error"
         for: "10m"
         annotations:
-          summary_es: "Poca memoria en {{ $labels.vm }}: {{ humanizePercentage $values.A.Value }} disponible, menos de 5 %"
-          summary_en: "Low memory on {{ $labels.vm }}: {{ humanizePercentage $values.A.Value }} available, under 5 %"
+          summary_es: "Poca memoria en {{ $labels.vm }}: {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} disponible, menos de 5 %"
+          summary_en: "Low memory on {{ $labels.vm }}: {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} available, under 5 %"
         labels:
           qd_alert: "memory_low"
           severity: "critical"
@@ -409,8 +409,8 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "El certificado de {{ $labels.vm }} vence en {{ humanizeDuration $values.A.Value }}"
-          summary_en: "The certificate of {{ $labels.vm }} expires in {{ humanizeDuration $values.A.Value }}"
+          summary_es: "El certificado de {{ $labels.vm }} vence en {{ with $values.A }}{{ humanizeDuration .Value }}{{ end }}"
+          summary_en: "The certificate of {{ $labels.vm }} expires in {{ with $values.A }}{{ humanizeDuration .Value }}{{ end }}"
         labels:
           qd_alert: "certificate_expiring"
           severity: "critical"
@@ -443,8 +443,8 @@ groups:
         execErrState: "Error"
         for: "5m"
         annotations:
-          summary_es: "El certificado de {{ $labels.vm }} vence en {{ humanizeDuration $values.A.Value }}"
-          summary_en: "The certificate of {{ $labels.vm }} expires in {{ humanizeDuration $values.A.Value }}"
+          summary_es: "El certificado de {{ $labels.vm }} vence en {{ with $values.A }}{{ humanizeDuration .Value }}{{ end }}"
+          summary_en: "The certificate of {{ $labels.vm }} expires in {{ with $values.A }}{{ humanizeDuration .Value }}{{ end }}"
         labels:
           qd_alert: "certificate_expiring"
           severity: "warning"
@@ -622,6 +622,44 @@ groups:
           summary_en: "{{ with $values.A }}{{ humanize .Value }}{{ end }} scheduled fires were missed in the last 15 minutes"
         labels:
           qd_alert: "missed_fires"
+          severity: "warning"
+        isPaused: false
+  - orgId: 1
+    name: "logs"
+    folder: "Government Data · Máquinas · Machines"
+    interval: "1m"
+    rules:
+      - uid: "qd-errors-logged"
+        title: "errors_logged"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "loki"
+            model:
+              refId: "A"
+              expr: "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"}[5m]))"
+              queryType: "instant"
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "{{ $labels.container }} en {{ $labels.vm }} registró {{ with $values.A }}{{ humanize .Value }}{{ end }} líneas de error en 5 minutos: búsquelas en Grafana, Explore, Loki"
+          summary_en: "{{ $labels.container }} on {{ $labels.vm }} logged {{ with $values.A }}{{ humanize .Value }}{{ end }} error lines in 5 minutes: look them up in Grafana, Explore, Loki"
+        labels:
+          qd_alert: "errors_logged"
           severity: "warning"
         isPaused: false
   - orgId: 1

@@ -6,7 +6,8 @@
     "device": "{{ $labels.device }}",
     "engine": "{{ $labels.engine }}",
     "line": "{{ $labels.line }}",
-    "reason": "{{ $labels.reason }}"
+    "reason": "{{ $labels.reason }}",
+    "container": "{{ $labels.container }}"
   },
   "groups": [
     {
@@ -22,7 +23,7 @@
           "below": 0.1,
           "for": "5m",
           "values": {
-            "free": "{{ humanizePercentage $values.A.Value }}",
+            "free": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
             "limit": "10 %"
           }
         },
@@ -35,7 +36,7 @@
           "below": 0.05,
           "for": "2m",
           "values": {
-            "free": "{{ humanizePercentage $values.A.Value }}",
+            "free": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
             "limit": "5 %"
           }
         },
@@ -57,7 +58,7 @@
           "above": 0.8,
           "for": "1h",
           "values": {
-            "used": "{{ humanizePercentage $values.A.Value }}",
+            "used": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
             "limit": "80 %"
           }
         },
@@ -70,7 +71,7 @@
           "above": 0.9,
           "for": "1h",
           "values": {
-            "used": "{{ humanizePercentage $values.A.Value }}",
+            "used": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
             "limit": "90 %"
           }
         },
@@ -83,7 +84,7 @@
           "below": 0.1,
           "for": "10m",
           "values": {
-            "free": "{{ humanizePercentage $values.A.Value }}",
+            "free": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
             "limit": "10 %"
           }
         },
@@ -96,7 +97,7 @@
           "below": 0.05,
           "for": "10m",
           "values": {
-            "free": "{{ humanizePercentage $values.A.Value }}",
+            "free": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
             "limit": "5 %"
           }
         },
@@ -109,7 +110,7 @@
           "above": 1,
           "for": "10m",
           "values": {
-            "rate": "{{ humanize $values.A.Value }}"
+            "rate": "{{ with $values.A }}{{ humanize .Value }}{{ end }}"
           }
         },
         {
@@ -157,7 +158,7 @@
           "below": 14400,
           "for": "0s",
           "values": {
-            "left": "{{ humanizeDuration $values.A.Value }}"
+            "left": "{{ with $values.A }}{{ humanizeDuration .Value }}{{ end }}"
           }
         },
         {
@@ -169,7 +170,7 @@
           "below": 21600,
           "for": "5m",
           "values": {
-            "left": "{{ humanizeDuration $values.A.Value }}"
+            "left": "{{ with $values.A }}{{ humanizeDuration .Value }}{{ end }}"
           }
         },
         {
@@ -226,7 +227,26 @@
           "above": 0,
           "for": "0s",
           "values": {
-            "count": "{{ humanize $values.A.Value }}"
+            "count": "{{ with $values.A }}{{ humanize .Value }}{{ end }}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "logs",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "qd-errors-logged",
+          "title": "errors_logged",
+          "qd_alert": "errors_logged",
+          "severity": "warning",
+          "datasource": "loki",
+          "expr": "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"}[5m]))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "count": "{{ with $values.A }}{{ humanize .Value }}{{ end }}"
           }
         }
       ]

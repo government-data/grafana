@@ -17,6 +17,7 @@
       "queue_stuck": "The oldest ready run of {{engine}} {{line}} has waited more than {{limit}}",
       "runner_paused": "The runner on {{vm}} has stopped claiming runs: {{reason}}",
       "missed_fires": "{{count}} scheduled fires were missed in the last 15 minutes",
+      "errors_logged": "{{container}} on {{vm}} logged {{count}} error lines in 5 minutes: look them up in Grafana, Explore, Loki",
       "mail": {
         "language": "English",
         "firing": "ALERT",

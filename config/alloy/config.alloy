@@ -127,18 +127,27 @@ loki.process "lines" {
       expressions = { level = "level", lvl = "lvl" }
     }
   }
-  // Text lines: the first level word in the line's first 120 characters.
+  // Text lines: the first level word in the line's first 120 characters;
+  // also a line of a JSON service that is not JSON (an image's entrypoint,
+  // such as Dolt's `[Note] [Entrypoint] …`, writes text before the server).
   stage.match {
     selector = "{qd_logs=\"text\"}"
 
     stage.regex {
-      expression = "^.{0,120}?\\b(?i:(?P<text_level>trace|debug|info|notice|log|warn|warning|error|fatal|panic|critical))\\b"
+      expression = "^.{0,120}?\\b(?i:(?P<text_level>trace|debug|info|note|notice|log|warn|warning|error|fatal|panic|critical))\\b"
+    }
+  }
+  stage.match {
+    selector = "{qd_logs=\"json\"} !~ \"^\\\\s*\\\\{\""
+
+    stage.regex {
+      expression = "^.{0,120}?\\b(?i:(?P<text_level>trace|debug|info|note|notice|log|warn|warning|error|fatal|panic|critical))\\b"
     }
   }
   // One of trace, debug, info, warn, error, fatal; anything else gets none.
   stage.template {
     source   = "level"
-    template = `{{ $l := "" }}{{ if .level }}{{ $l = ToLower .level }}{{ else if .lvl }}{{ $l = ToLower .lvl }}{{ else if .text_level }}{{ $l = ToLower .text_level }}{{ end }}{{ if eq $l "trace" "debug" "info" "warn" "error" "fatal" }}{{ $l }}{{ else if eq $l "warning" }}warn{{ else if eq $l "log" "notice" }}info{{ else if eq $l "panic" "critical" }}fatal{{ end }}`
+    template = `{{ $l := "" }}{{ if .level }}{{ $l = ToLower .level }}{{ else if .lvl }}{{ $l = ToLower .lvl }}{{ else if .text_level }}{{ $l = ToLower .text_level }}{{ end }}{{ if eq $l "trace" "debug" "info" "warn" "error" "fatal" }}{{ $l }}{{ else if eq $l "warning" }}warn{{ else if eq $l "log" "note" "notice" }}info{{ else if eq $l "panic" "critical" }}fatal{{ end }}`
   }
   stage.labels {
     values = { level = "" }
@@ -378,6 +387,9 @@ prometheus.relabel "otlp" {
 prometheus.exporter.unix "host" {
   set_collectors = ["cpu", "meminfo", "loadavg", "filesystem", "diskstats", "timex", "stat", "netdev"]
   rootfs_path    = "/host/root"
+  // The host's udev data through its root (an error at every start
+  // without it, which the errors_logged alert would report).
+  udev_data_path = "/host/root/run/udev/data"
 
   filesystem {
     fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tmpfs|tracefs)$"
