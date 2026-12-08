@@ -62,8 +62,11 @@
 # when they start. `up alloy` alone makes no network (host network) and
 # needs no edge network.
 # QD_DOCKER_GID is the group owning that host's Docker socket, and
-# QD_JOURNAL_GID the one owning its /var/log/journal; 999 only when an agent
-# could not read it.
+# QD_JOURNAL_GID the one owning its /var/log/journal. When an agent could not
+# read one: 999 for Docker's, 65534 (nogroup, grants nothing) for the
+# journal's, so the two never repeat a group_add item (Compose refuses a
+# list with equal items); an agent leaves QD_JOURNAL_GID out when it is
+# Docker's group.
 #
 # The agent's QD_MAIL_* (module.yaml's `settings: [mail]`): Settings →
 # Mail of the core, when it goes over SMTP, kept in step before each of the
@@ -320,7 +323,7 @@ services:
     group_add:
       - "473"
       - "${QD_DOCKER_GID:-999}"
-      - "${QD_JOURNAL_GID:-999}"
+      - "${QD_JOURNAL_GID:-65534}"
     network_mode: host
     command:
       - run
