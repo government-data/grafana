@@ -227,6 +227,96 @@
         },
         {
           "type": "row",
+          "title": "infra.row_lake",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "stat",
+              "title": "infra.lake_logs",
+              "w": 8,
+              "h": 6,
+              "promql": "lake_logs.promql",
+              "graph": true,
+              "since": "24h",
+              "unit": "bytes",
+              "decimals": 1,
+              "color": "blue",
+              "description": [
+                "infra.lake_note"
+              ]
+            },
+            {
+              "type": "stat",
+              "title": "infra.lake_metrics",
+              "w": 8,
+              "h": 6,
+              "promql": "lake_metrics.promql",
+              "graph": true,
+              "since": "24h",
+              "unit": "bytes",
+              "decimals": 1,
+              "color": "purple",
+              "description": [
+                "infra.lake_note"
+              ]
+            },
+            {
+              "type": "stat",
+              "title": "infra.lake_growth",
+              "w": 8,
+              "h": 6,
+              "promql": "lake_growth.promql",
+              "since": "24h",
+              "unit": "bytes",
+              "decimals": 1,
+              "color": "text",
+              "legend": "{{kind}}",
+              "series": {
+                "1-logs": {
+                  "label": "infra.series.logs"
+                },
+                "2-metrics": {
+                  "label": "infra.series.metrics"
+                }
+              },
+              "description": [
+                "infra.lake_growth_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "infra.lake_buckets",
+              "w": 24,
+              "h": 8,
+              "promql": "lake_buckets.promql",
+              "since": "7d",
+              "style": "lines",
+              "unit": "bytes",
+              "decimals": 1,
+              "legend": "{{lake_bucket}}",
+              "values": true,
+              "series": {
+                "qd-lake": {
+                  "label": "infra.series.lake"
+                },
+                "qd-store-observability-logs": {
+                  "label": "infra.series.logs"
+                },
+                "qd-store-observability-metrics": {
+                  "label": "infra.series.metrics"
+                }
+              },
+              "description": [
+                "infra.lake_buckets_note"
+              ],
+              "points": 400
+            }
+          ]
+        },
+        {
+          "type": "row",
           "title": "infra.row_alerts",
           "w": 24,
           "h": 1,

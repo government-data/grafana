@@ -326,8 +326,9 @@ prometheus.scrape "labelled_password" {
 // bridge (compose.yml's host-gateway), so only the machine's containers
 // reach it; a client certificate of the installation's CA is required.
 // A push has no scrape limits: the names kept and the label names kept
-// bound it (never `bucket`, `disk_id`, `process_pid` or a code path), and
-// Mimir's limits refuse what passes.
+// bound it (never `disk_id`, `process_pid` or a code path; a bucket only on
+// the buckets' usage, as `lake_bucket`: the lake has a few, one per store),
+// and Mimir's limits refuse what passes.
 otelcol.receiver.otlp "machine" {
   http {
     endpoint = "host.docker.internal:4318"
@@ -355,11 +356,12 @@ otelcol.exporter.prometheus "otlp" {
 // RustFS 1.0.5's names: requests by S3 API, by method, failures and latency
 // by status class; the lake's capacity and drives online, each drive's bytes
 // and healing; the heal queue; replication's workers and backlog; the
-// process's CPU, memory and uptime.
+// process's CPU, memory and uptime; each bucket's logical bytes and objects
+// (the scanner's usage, every few minutes).
 prometheus.relabel "otlp" {
   rule {
     source_labels = ["__name__"]
-    regex         = "rustfs_api_requests_total|rustfs_http_server_(requests_total|failures_total|request_duration_seconds_(bucket|count|sum))|rustfs_cluster_capacity_(raw_total|usable_total|free|used)_bytes|rustfs_cluster_health_drives_(count|online_count|offline_count)|rustfs_system_drive_(free_bytes|total_bytes|used_bytes|healing)|rustfs_heal_mrf_queue_depth|rustfs_replication_(current_active_workers|current_data_transfer_rate|last_minute_queued_count|last_minute_queued_bytes|recent_backlog_count)|rustfs_system_process_(cpu_seconds_total|resident_memory_bytes)|rustfs_process_uptime_seconds"
+    regex         = "rustfs_api_requests_total|rustfs_http_server_(requests_total|failures_total|request_duration_seconds_(bucket|count|sum))|rustfs_cluster_capacity_(raw_total|usable_total|free|used)_bytes|rustfs_cluster_health_drives_(count|online_count|offline_count)|rustfs_system_drive_(free_bytes|total_bytes|used_bytes|healing)|rustfs_heal_mrf_queue_depth|rustfs_replication_(current_active_workers|current_data_transfer_rate|last_minute_queued_count|last_minute_queued_bytes|recent_backlog_count)|rustfs_system_process_(cpu_seconds_total|resident_memory_bytes)|rustfs_process_uptime_seconds|rustfs_cluster_usage_buckets_(total_bytes|objects_count)"
     action        = "keep"
   }
   // The S3 API a request was for (`s3:GetObject`), which RustFS names `name`.
@@ -368,13 +370,21 @@ prometheus.relabel "otlp" {
     regex         = "rustfs_api_requests_total;(.+)"
     target_label  = "api"
   }
+  // The bucket of a bucket's usage; `bucket` itself is dropped below, so no
+  // other name may carry one.
+  rule {
+    source_labels = ["__name__", "bucket"]
+    regex         = "rustfs_cluster_usage_buckets_(total_bytes|objects_count);(.+)"
+    target_label  = "lake_bucket"
+    replacement   = "$2"
+  }
   // `job` is the pushing service's name; never its instance id.
   rule {
     target_label = "instance"
     replacement  = "otlp"
   }
   rule {
-    regex  = "__name__|job|instance|api|method|status_class|pool|drive|le"
+    regex  = "__name__|job|instance|api|method|status_class|pool|drive|le|lake_bucket"
     action = "labelkeep"
   }
   forward_to = [prometheus.remote_write.master.receiver]

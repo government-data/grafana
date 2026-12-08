@@ -150,7 +150,11 @@ export function panel(p, id, gridPos, ctx) {
     out.datasource = p.promql ? datasources.mimir : datasources.loki;
     out.targets = [target(p, p.promql && queryOf(`${slug}/${p.promql}`), datasources)];
   }
-  if (p.type === "timeseries") out.maxDataPoints = 100;
+  // `points`: more of them for a long range (a week in steps of minutes).
+  if (p.type === "timeseries") out.maxDataPoints = p.points ?? 100;
+  // Its own time range, the last `since` (`7d`), whatever the dashboard's;
+  // its description says so (the header's note would cut a card's title).
+  if (p.since) Object.assign(out, { timeFrom: p.since, hideTimeOverride: true });
   // One panel for each value of the variable, side by side.
   if (p.repeat) Object.assign(out, { repeat: p.repeat, repeatDirection: "h", maxPerRow: 4 });
   if (fieldConfig) out.fieldConfig = fieldConfig;
