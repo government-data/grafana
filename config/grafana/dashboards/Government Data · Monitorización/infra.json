@@ -615,7 +615,7 @@
     {
       "id": 7,
       "type": "row",
-      "title": "Alertas",
+      "title": "Lago: espacio de los buckets",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -627,13 +627,320 @@
     },
     {
       "id": 8,
+      "type": "stat",
+      "title": "Registros (Loki) · se guardan 90 días",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 21
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "max(rustfs_cluster_usage_buckets_total_bytes{lake_bucket=\"qd-store-observability-logs\"})",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "7d",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 30
+        }
+      },
+      "description": "Tamaño lógico de los objetos del bucket (lo que suman sus objetos, sin la redundancia de los discos), según el escáner de RustFS, que lo actualiza cada pocos minutos; la gráfica, los últimos 7 días. Loki borra los registros de más de 90 días (config/loki/loki.yml) y Mimir las métricas de más de MIMIR_RETENTION (395 días salvo que el .env del módulo diga otra cosa): cuando la retención se llena el tamaño deja de crecer."
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Métricas (Mimir) · se guardan 395 días",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 21
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "max(rustfs_cluster_usage_buckets_total_bytes{lake_bucket=\"qd-store-observability-metrics\"})",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "7d",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 30
+        }
+      },
+      "description": "Tamaño lógico de los objetos del bucket (lo que suman sus objetos, sin la redundancia de los discos), según el escáner de RustFS, que lo actualiza cada pocos minutos; la gráfica, los últimos 7 días. Loki borra los registros de más de 90 días (config/loki/loki.yml) y Mimir las métricas de más de MIMIR_RETENTION (395 días salvo que el .env del módulo diga otra cosa): cuando la retención se llena el tamaño deja de crecer."
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Crecimiento en 24 horas",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 21
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(max(delta(rustfs_cluster_usage_buckets_total_bytes{lake_bucket=\"qd-store-observability-logs\"}[1d])), \"kind\", \"1-logs\", \"\", \"\")\nor label_replace(max(delta(rustfs_cluster_usage_buckets_total_bytes{lake_bucket=\"qd-store-observability-metrics\"}[1d])), \"kind\", \"2-metrics\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "7d",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-logs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Registros (Loki)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-metrics"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Métricas (Mimir)"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "description": "Lo que creció cada bucket en las últimas 24 horas. Multiplicado por los días de retención (90 los registros, 395 las métricas) da el tamaño al que llegará; los compactadores de Loki y Mimir lo bajan a ratos, y en una instalación de menos de un día es una estimación."
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Tamaño de cada bucket del lago",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "max by (lake_bucket) (rustfs_cluster_usage_buckets_total_bytes)",
+          "legendFormat": "{{lake_bucket}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "timeFrom": "7d",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "qd-lake"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Lago (datos)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "qd-store-observability-logs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Registros (Loki)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "qd-store-observability-metrics"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Métricas (Mimir)"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Cada bucket del lago, los últimos 7 días: el del lago de datos (los datasets, sus cortes y resultados) y los de los almacenes de los módulos (registros y métricas). Tamaño lógico según el escáner de RustFS."
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "Alertas",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 13,
       "type": "alertlist",
       "title": "Alertas activas de esta máquina",
       "gridPos": {
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 21
+        "y": 36
       },
       "datasource": {
         "type": "datasource",

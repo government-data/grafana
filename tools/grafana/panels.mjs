@@ -151,6 +151,8 @@ export function panel(p, id, gridPos, ctx) {
     out.targets = [target(p, p.promql && queryOf(`${slug}/${p.promql}`), datasources)];
   }
   if (p.type === "timeseries") out.maxDataPoints = 100;
+  // Its own time range, the last `since` (`7d`), whatever the dashboard's.
+  if (p.since) out.timeFrom = p.since;
   // One panel for each value of the variable, side by side.
   if (p.repeat) Object.assign(out, { repeat: p.repeat, repeatDirection: "h", maxPerRow: 4 });
   if (fieldConfig) out.fieldConfig = fieldConfig;

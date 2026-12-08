@@ -1,0 +1,1 @@
+max(rustfs_cluster_usage_buckets_total_bytes{lake_bucket="qd-store-observability-metrics"})
