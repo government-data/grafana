@@ -52,8 +52,9 @@ function look(p, t) {
         options: {
           cellHeight: "sm",
           showHeader: true,
-          // A pivoted table's rows by its first column.
+          // A pivoted table's rows by its first column; or by `sort`.
           ...(p.pivot ? { sortBy: [{ displayName: t(labelKey(p.pivot.row, p.columns[p.pivot.row])), desc: false }] } : {}),
+          ...(p.sort ? { sortBy: [{ displayName: t(labelKey(p.sort[0], p.columns[p.sort[0]])), desc: p.sort[1] === "desc" }] } : {}),
         },
       };
     case "stat":
@@ -87,7 +88,15 @@ function look(p, t) {
     case "alertlist":
       return { options: alertlist(p) };
     default:
-      return { options: { showTime: true, sortOrder: "Descending", wrapLogMessage: true } };
+      // `order: "asc"`: oldest first, a run's lines in the order they happened.
+      return {
+        options: {
+          showTime: true,
+          sortOrder: p.order === "asc" ? "Ascending" : "Descending",
+          wrapLogMessage: true,
+          ...(p.order === "asc" ? { showLabels: false, prettifyLogMessage: false, dedupStrategy: "none" } : {}),
+        },
+      };
   }
 }
 
@@ -118,12 +127,14 @@ function target(p, query, datasources) {
       refId: "A",
     };
   }
+  // A table reads a metric query once, over the time range (instant).
   return {
     datasource: datasources.loki,
     editorMode: "code",
     expr: p.logql,
     ...(p.legend ? { legendFormat: p.legend } : {}),
-    queryType: "range",
+    queryType: p.type === "table" ? "instant" : "range",
+    ...(p.type === "logs" ? { maxLines: 1000 } : {}),
     refId: "A",
   };
 }
@@ -160,6 +171,8 @@ function transformations(p, t) {
   const columns = Object.entries(p.columns ?? {});
   if (!columns.length) return [];
   const steps = [];
+  // A LogQL table: one series per label set, made one row each.
+  if (p.logql) steps.push({ id: "labelsToFields", options: { mode: "columns" } }, { id: "merge", options: {} });
   const name = (alias) => (p.pivot && alias === p.pivot.row ? `${alias}\\${p.pivot.column}` : alias);
   if (p.pivot) {
     steps.push({
@@ -168,8 +181,10 @@ function transformations(p, t) {
     });
   }
   const renameByName = Object.fromEntries(columns.map(([a, s]) => [name(a), t(labelKey(a, s))]));
-  const indexByName = p.pivot ? Object.fromEntries(columns.map(([a], i) => [name(a), i])) : {};
-  const excludeByName = p.type === "table" && p.promql ? { Time: true } : {};
+  // A pivoted or LogQL table's columns in the order given (labels come sorted).
+  const indexByName = p.pivot || p.logql ? Object.fromEntries(columns.map(([a], i) => [name(a), i])) : {};
+  const excludeByName =
+    p.type === "table" && p.promql ? { Time: true } : p.type === "table" && p.logql ? { Time: true, Value: true } : {};
   steps.push({ id: "organize", options: { excludeByName, indexByName, renameByName } });
   return steps;
 }

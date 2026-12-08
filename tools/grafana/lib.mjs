@@ -31,7 +31,12 @@
 //                 legend a table of each one's last and highest; style
 //                 "area" stacks them; repeat: a variable, one panel per value;
 //                 pivot: { row, column } a PromQL table's one row per value
-//                 of the label `row`, one column per value of `column` }
+//                 of the label `row`, one column per value of `column`;
+//                 a LogQL table reads its metric query once (instant), a
+//                 row per label set, its columns the labels; sort:
+//                 [column, "asc" | "desc"] a table's order; a column's
+//                 link: { title, url } a data link on each value; order:
+//                 "asc" a logs panel's oldest line first }
 //   row           { type: "row", title, open, panels }: after every other
 //                 panel, holding its own
 // Every string a person reads is a key of locales/<language>.json:
@@ -114,7 +119,12 @@ export function references(def) {
       for (const [alias, spec] of Object.entries(p.columns ?? {})) {
         keys.add(labelKey(alias, spec));
         for (const key of Object.values(spec?.values ?? {})) keys.add(key);
+        if (spec?.link) keys.add(spec.link.title);
       }
+      if (p.sort && !(p.type === "table" && p.columns?.[p.sort[0]] !== undefined && ["asc", "desc"].includes(p.sort[1]))) {
+        throw new Error(`${where}: sort is a table's [column, "asc" | "desc"]`);
+      }
+      if (p.order && !(p.type === "logs" && p.order === "asc")) throw new Error(`${where}: order "asc" is a logs panel's`);
       for (const key of p.description ?? []) keys.add(key);
       for (const spec of Object.values(p.series ?? {})) keys.add(spec.label);
     }
