@@ -98,6 +98,10 @@ topology:
 
 # The core's Traefik passes TLS for mimir.<internal> and loki.<internal>
 # through to the module's gate.
+# Settings → Mail of the core, kept in step by the agent in the .env
+# (QD_MAIL_*) and secrets/mail-password: Grafana mails the alerts itself.
+settings: [mail]
+
 internal_hosts:
   - { prefix: mimir, service: gate, port: 8443 }
   - { prefix: loki, service: gate, port: 8444 }
