@@ -17,6 +17,7 @@
       "queue_stuck": "La ejecución lista más antigua de {{engine}} {{line}} lleva esperando más de {{limit}}",
       "runner_paused": "El runner de {{vm}} dejó de tomar ejecuciones: {{reason}}",
       "missed_fires": "Se perdieron {{count}} disparos programados en los últimos 15 minutos",
+      "errors_logged": "{{container}} en {{vm}} registró {{count}} líneas de error en 5 minutos: búsquelas en Grafana, Explore, Loki",
       "mail": {
         "language": "Español",
         "firing": "ALERTA",

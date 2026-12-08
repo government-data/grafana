@@ -6,6 +6,7 @@
 //
 // The definition (alerts.json):
 //   datasource     the uid of the Prometheus datasource the rules read (Mimir)
+//                  unless a rule names its own
 //   values         placeholder → what replaces `{{placeholder}}` in every
 //                  rule's summary (Grafana's template: `{{ $labels.vm }}`)
 //   groups         [{ name, interval, rules }], one rule group each, all in
@@ -14,7 +15,9 @@
 //                  a nested path, and cannot find that path again on the
 //                  next start, so every start would make new folders)
 //   rule           { uid, title, qd_alert, severity (all but the heartbeat),
-//                  expr (PromQL, an instant query A), below | above (the
+//                  datasource (optional: `loki` makes expr LogQL, a metric
+//                  query read as instant), expr (PromQL, an instant query
+//                  A), below | above (the
 //                  threshold C on A), for, noData (default OK), values
 //                  (more placeholders, or literal text such as "10 %") }
 //   policy         the root route (receiver, group_by, group_wait,
@@ -121,8 +124,11 @@ function rule(def, r, texts) {
       {
         refId: "A",
         relativeTimeRange: { from: 600, to: 0 },
-        datasourceUid: def.datasource,
-        model: { refId: "A", expr: r.expr, instant: true, range: false },
+        datasourceUid: r.datasource ?? def.datasource,
+        model:
+          (r.datasource ?? def.datasource) === "loki"
+            ? { refId: "A", expr: r.expr, queryType: "instant" }
+            : { refId: "A", expr: r.expr, instant: true, range: false },
       },
       {
         refId: "C",
