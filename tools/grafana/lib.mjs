@@ -38,7 +38,8 @@
 //                 link: { title, url } a data link on each value; time:
 //                 true, a column of epoch milliseconds shown as a time; order:
 //                 "asc" a logs panel's oldest line first; since: its own
-//                 time range, the last `7d`, whatever the dashboard's }
+//                 time range, the last `7d`, whatever the dashboard's;
+//                 points: a chart's most points (100 by default) }
 //   row           { type: "row", title, open, panels }: after every other
 //                 panel, holding its own
 // Every string a person reads is a key of locales/<language>.json:
@@ -127,6 +128,9 @@ export function references(def) {
         throw new Error(`${where}: sort is a table's [column, "asc" | "desc"]`);
       }
       if (p.order && !(p.type === "logs" && p.order === "asc")) throw new Error(`${where}: order "asc" is a logs panel's`);
+      if (p.points && !(p.type === "timeseries" && Number.isInteger(p.points) && p.points > 0)) {
+        throw new Error(`${where}: points is a chart's whole number`);
+      }
       if (p.since && !/^[1-9][0-9]*[mhdw]$/.test(p.since)) throw new Error(`${where}: since is a range like 7d`);
       for (const key of p.description ?? []) keys.add(key);
       for (const spec of Object.values(p.series ?? {})) keys.add(spec.label);

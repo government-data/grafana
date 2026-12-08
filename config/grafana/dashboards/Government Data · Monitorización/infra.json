@@ -628,7 +628,7 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "Registros (Loki) · se guardan 90 días",
+      "title": "Registros · 90 días",
       "gridPos": {
         "h": 6,
         "w": 8,
@@ -651,7 +651,8 @@
           "refId": "A"
         }
       ],
-      "timeFrom": "7d",
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -681,12 +682,12 @@
           "valueSize": 30
         }
       },
-      "description": "Tamaño lógico de los objetos del bucket (lo que suman sus objetos, sin la redundancia de los discos), según el escáner de RustFS, que lo actualiza cada pocos minutos; la gráfica, los últimos 7 días. Loki borra los registros de más de 90 días (config/loki/loki.yml) y Mimir las métricas de más de MIMIR_RETENTION (395 días salvo que el .env del módulo diga otra cosa): cuando la retención se llena el tamaño deja de crecer."
+      "description": "Lo que ocupan los objetos del bucket (su tamaño lógico, sin la redundancia de los discos), versiones anteriores incluidas: el lago las borra al día. Lo cuenta el escáner de RustFS, que lo actualiza cada pocos minutos; la gráfica, las últimas 24 horas. Registros: Loki borra lo de más de 90 días (config/loki/loki.yml). Métricas: Mimir borra lo de más de MIMIR_RETENTION (395 días salvo que el .env del módulo diga otra cosa). Cuando la retención se llena, el tamaño deja de crecer."
     },
     {
       "id": 9,
       "type": "stat",
-      "title": "Métricas (Mimir) · se guardan 395 días",
+      "title": "Métricas · 395 días",
       "gridPos": {
         "h": 6,
         "w": 8,
@@ -709,7 +710,8 @@
           "refId": "A"
         }
       ],
-      "timeFrom": "7d",
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -739,12 +741,12 @@
           "valueSize": 30
         }
       },
-      "description": "Tamaño lógico de los objetos del bucket (lo que suman sus objetos, sin la redundancia de los discos), según el escáner de RustFS, que lo actualiza cada pocos minutos; la gráfica, los últimos 7 días. Loki borra los registros de más de 90 días (config/loki/loki.yml) y Mimir las métricas de más de MIMIR_RETENTION (395 días salvo que el .env del módulo diga otra cosa): cuando la retención se llena el tamaño deja de crecer."
+      "description": "Lo que ocupan los objetos del bucket (su tamaño lógico, sin la redundancia de los discos), versiones anteriores incluidas: el lago las borra al día. Lo cuenta el escáner de RustFS, que lo actualiza cada pocos minutos; la gráfica, las últimas 24 horas. Registros: Loki borra lo de más de 90 días (config/loki/loki.yml). Métricas: Mimir borra lo de más de MIMIR_RETENTION (395 días salvo que el .env del módulo diga otra cosa). Cuando la retención se llena, el tamaño deja de crecer."
     },
     {
       "id": 10,
       "type": "stat",
-      "title": "Crecimiento en 24 horas",
+      "title": "Crecimiento en 24 h",
       "gridPos": {
         "h": 6,
         "w": 8,
@@ -768,7 +770,8 @@
           "refId": "A"
         }
       ],
-      "timeFrom": "7d",
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -848,8 +851,9 @@
           "refId": "A"
         }
       ],
-      "maxDataPoints": 100,
+      "maxDataPoints": 400,
       "timeFrom": "7d",
+      "hideTimeOverride": true,
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -917,7 +921,7 @@
           "sort": "desc"
         }
       },
-      "description": "Cada bucket del lago, los últimos 7 días: el del lago de datos (los datasets, sus cortes y resultados) y los de los almacenes de los módulos (registros y métricas). Tamaño lógico según el escáner de RustFS."
+      "description": "Cada bucket del lago, los últimos 7 días: el lago de datos (los datasets, sus cortes y resultados, y los metadatos del catálogo Iceberg de RustFS, que no se listan por S3) y los almacenes de los módulos (registros de Loki, métricas de Mimir). Tamaño lógico, versiones anteriores incluidas, según el escáner de RustFS."
     },
     {
       "id": 12,

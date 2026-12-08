@@ -239,7 +239,7 @@
               "h": 6,
               "promql": "lake_logs.promql",
               "graph": true,
-              "since": "7d",
+              "since": "24h",
               "unit": "bytes",
               "decimals": 1,
               "color": "blue",
@@ -254,7 +254,7 @@
               "h": 6,
               "promql": "lake_metrics.promql",
               "graph": true,
-              "since": "7d",
+              "since": "24h",
               "unit": "bytes",
               "decimals": 1,
               "color": "purple",
@@ -268,7 +268,7 @@
               "w": 8,
               "h": 6,
               "promql": "lake_growth.promql",
-              "since": "7d",
+              "since": "24h",
               "unit": "bytes",
               "decimals": 1,
               "color": "text",
@@ -310,7 +310,8 @@
               },
               "description": [
                 "infra.lake_buckets_note"
-              ]
+              ],
+              "points": 400
             }
           ]
         },
