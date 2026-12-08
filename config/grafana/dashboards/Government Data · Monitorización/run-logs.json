@@ -58,7 +58,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum by (time, run, kind, dataset, cut, outcome, error, cause) (count_over_time({compose_project=\"quality\"} |~ `\"msg\":\"(run done|run failed|bundle refused)` | json run=\"run\", kind=\"kind\", dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\", msg=\"msg\" | __error__=\"\" | dataset=~\"${dataset}.*\" | cut=~\"${cut}.*\" | label_format time=`{{ __timestamp__ | date \"2006-01-02 15:04:05\" }}`, outcome=`{{ if eq .msg \"run done\" }}done{{ else }}failed{{ end }}` [$__range]))",
+          "expr": "sum by (time, run, kind, dataset, cut, outcome, error, cause) (count_over_time({compose_project=\"quality\"} |~ `\"msg\":\"(run done|run failed|bundle refused)` | json run=\"run\", kind=\"kind\", dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\", msg=\"msg\" | __error__=\"\" | dataset=~\"${dataset}.*\" | cut=~\"${cut}.*\" | label_format time=`{{ __timestamp__ | unixEpochMillis }}`, outcome=`{{ if eq .msg \"run done\" }}done{{ else }}failed{{ end }}` [$__range]))",
           "queryType": "instant",
           "refId": "A"
         }
@@ -73,7 +73,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Hora (UTC)"
+              "options": "Hora"
             },
             "properties": [
               {
@@ -188,7 +188,7 @@
         "showHeader": true,
         "sortBy": [
           {
-            "displayName": "Hora (UTC)",
+            "displayName": "Hora",
             "desc": true
           }
         ]
@@ -203,6 +203,21 @@
         {
           "id": "merge",
           "options": {}
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "time",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "time",
+                "destinationType": "time"
+              }
+            ]
+          }
         },
         {
           "id": "organize",
@@ -222,7 +237,7 @@
               "cause": 7
             },
             "renameByName": {
-              "time": "Hora (UTC)",
+              "time": "Hora",
               "outcome": "Resultado",
               "dataset": "Dataset",
               "cut": "Corte",
@@ -501,7 +516,7 @@
     "to": "now"
   },
   "timepicker": {},
-  "timezone": "browser",
+  "timezone": "",
   "title": "Logs por ejecución",
   "uid": "qd-run-logs-es",
   "weekStart": ""

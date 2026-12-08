@@ -18,7 +18,11 @@
 # and GRAFANA_ALERT_EMAILS when it wrote them; then,
 # without GRAFANA_ALERT_EMAILS or GF_SMTP_ENABLED=true, the mail contact
 # point is not provisioned and only the webhook runs (decision 0019,
-# point 7). Then the image's own start.
+# point 7). The platform's time zone (the agent's QD_TIMEZONE, Settings →
+# Platform of the core) is Grafana's default for every person and
+# dashboard, and the alert mail's times are in it (the template's
+# @QD_TIMEZONE@); without it, the browser's and UTC. Then the image's own
+# start.
 set -eu
 SRC=${QD_GRAFANA_MACHINE:-/run/qd-node}
 FROM=${QD_GRAFANA_PROVISIONING:-/etc/qd/grafana/provisioning}
@@ -62,6 +66,12 @@ fi
 P=$DIR/provisioning
 rm -rf "$P"
 cp -R "$FROM" "$P"
+case "${QD_TIMEZONE:-}" in
+  "") zone=UTC; export GF_DATE_FORMATS_DEFAULT_TIMEZONE=browser ;;
+  *[!A-Za-z0-9/_+-]*) log "QD_TIMEZONE is not a zone's name: browser and UTC"; zone=UTC; export GF_DATE_FORMATS_DEFAULT_TIMEZONE=browser ;;
+  *) zone=$QD_TIMEZONE; export GF_DATE_FORMATS_DEFAULT_TIMEZONE="$QD_TIMEZONE"; log "times in the platform's zone, $QD_TIMEZONE" ;;
+esac
+sed "s|@QD_TIMEZONE@|$zone|g" "$FROM/alerting/templates.yml" >"$P/alerting/templates.yml"
 # Grafana reads every provisioning kind's folder, and logs an error for one
 # that is absent.
 mkdir -p "$P/plugins" "$P/alerting"

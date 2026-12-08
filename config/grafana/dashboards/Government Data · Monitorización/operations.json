@@ -595,7 +595,7 @@
     "to": "now"
   },
   "timepicker": {},
-  "timezone": "browser",
+  "timezone": "",
   "title": "Operación",
   "uid": "qd-operations-es",
   "weekStart": ""

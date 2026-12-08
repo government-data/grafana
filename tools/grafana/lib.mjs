@@ -35,7 +35,8 @@
 //                 a LogQL table reads its metric query once (instant), a
 //                 row per label set, its columns the labels; sort:
 //                 [column, "asc" | "desc"] a table's order; a column's
-//                 link: { title, url } a data link on each value; order:
+//                 link: { title, url } a data link on each value; time:
+//                 true, a column of epoch milliseconds shown as a time; order:
 //                 "asc" a logs panel's oldest line first }
 //   row           { type: "row", title, open, panels }: after every other
 //                 panel, holding its own
@@ -221,7 +222,9 @@ export function dashboard(d, lang, { def, t, queryOf }) {
     },
     time: { from: d.time ?? "now-7d", to: "now" },
     timepicker: d.timepicker === false ? { hidden: true } : {},
-    timezone: "browser",
+    // Empty: Grafana's default, the platform's time zone (the entrypoint's
+    // GF_DATE_FORMATS_DEFAULT_TIMEZONE from the agent's QD_TIMEZONE).
+    timezone: "",
     title: t(`${d.slug}.title`),
     uid,
     weekStart: "",

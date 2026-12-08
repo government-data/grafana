@@ -183,6 +183,8 @@ services:
       QD_MAIL_FROM_NAME: ${QD_MAIL_FROM_NAME:-}
       QD_MAIL_ALERT_EMAILS: ${QD_MAIL_ALERT_EMAILS:-}
       QD_MAIL_REVISION: ${QD_MAIL_REVISION:-}
+      # The platform's time zone, written by the agent (settings: timezone).
+      QD_TIMEZONE: ${QD_TIMEZONE:-}
     secrets:
       - grafana-secret-key
       - grafana-admin-password

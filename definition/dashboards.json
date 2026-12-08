@@ -270,14 +270,15 @@
           "title": "run-logs.runs",
           "w": 24,
           "h": 9,
-          "logql": "sum by (time, run, kind, dataset, cut, outcome, error, cause) (count_over_time({compose_project=\"quality\"} |~ `\"msg\":\"(run done|run failed|bundle refused)` | json run=\"run\", kind=\"kind\", dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\", msg=\"msg\" | __error__=\"\" | dataset=~\"${dataset}.*\" | cut=~\"${cut}.*\" | label_format time=`{{ __timestamp__ | date \"2006-01-02 15:04:05\" }}`, outcome=`{{ if eq .msg \"run done\" }}done{{ else }}failed{{ end }}` [$__range]))",
+          "logql": "sum by (time, run, kind, dataset, cut, outcome, error, cause) (count_over_time({compose_project=\"quality\"} |~ `\"msg\":\"(run done|run failed|bundle refused)` | json run=\"run\", kind=\"kind\", dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\", msg=\"msg\" | __error__=\"\" | dataset=~\"${dataset}.*\" | cut=~\"${cut}.*\" | label_format time=`{{ __timestamp__ | unixEpochMillis }}`, outcome=`{{ if eq .msg \"run done\" }}done{{ else }}failed{{ end }}` [$__range]))",
           "sort": [
             "time",
             "desc"
           ],
           "columns": {
             "time": {
-              "w": 160
+              "w": 160,
+              "time": true
             },
             "outcome": {
               "w": 90,

@@ -719,7 +719,7 @@
     "to": "now"
   },
   "timepicker": {},
-  "timezone": "browser",
+  "timezone": "",
   "title": "Infraestructura",
   "uid": "qd-infra-es",
   "weekStart": ""

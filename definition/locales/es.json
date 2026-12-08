@@ -10,7 +10,7 @@
   "columns.resource": "Recurso",
   "columns.role": "Rol",
   "columns.run": "Ejecución",
-  "columns.time": "Hora (UTC)",
+  "columns.time": "Hora",
   "columns.total": "Total",
   "columns.used": "Usado",
   "columns.used_pct": "Uso",
