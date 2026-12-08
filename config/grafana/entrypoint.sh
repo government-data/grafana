@@ -14,6 +14,8 @@
 # package's provisioning into a tmpfs, where Grafana reads it
 # (GF_PATHS_PROVISIONING, which the image's own value would override in
 # grafana.ini):
+# the agent's QD_MAIL_* (Settings → Mail of the core) taken as GF_SMTP_*
+# and GRAFANA_ALERT_EMAILS when it wrote them; then,
 # without GRAFANA_ALERT_EMAILS or GF_SMTP_ENABLED=true, the mail contact
 # point is not provisioned and only the webhook runs (decision 0019,
 # point 7). Then the image's own start.
@@ -41,6 +43,21 @@ until [ -s "$SRC/ca.crt" ] && [ -s "$SRC/machine.pem" ]; do
   sleep 2
   waited=$((waited + 2))
 done
+
+if [ "${QD_MAIL_ENABLED:-}" = true ]; then
+  export GF_SMTP_ENABLED=true GF_SMTP_HOST="$QD_MAIL_HOST" GF_SMTP_USER="${QD_MAIL_USER:-}" \
+    GF_SMTP_FROM_ADDRESS="$QD_MAIL_FROM_ADDRESS" GRAFANA_ALERT_EMAILS="${QD_MAIL_ALERT_EMAILS:-}"
+  [ -n "${QD_MAIL_FROM_NAME:-}" ] && export GF_SMTP_FROM_NAME="$QD_MAIL_FROM_NAME"
+  # Implicit TLS is Grafana's on port 465 whatever the policy.
+  case "${QD_MAIL_SECURITY:-}" in
+    none) export GF_SMTP_STARTTLS_POLICY=NoStartTLS ;;
+    starttls) export GF_SMTP_STARTTLS_POLICY=MandatoryStartTLS ;;
+    tls)
+      export GF_SMTP_STARTTLS_POLICY=OpportunisticStartTLS
+      case "$QD_MAIL_HOST" in *:465) ;; *) log "Settings → Mail asks for TLS on a port other than 465: Grafana uses implicit TLS on 465 only" ;; esac ;;
+  esac
+  log "mail from the core's Settings → Mail (${QD_MAIL_HOST})"
+fi
 
 P=$DIR/provisioning
 rm -rf "$P"

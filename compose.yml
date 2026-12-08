@@ -65,6 +65,11 @@
 # QD_JOURNAL_GID the one owning its /var/log/journal; 999 only when an agent
 # could not read it.
 #
+# The agent's QD_MAIL_* (module.yaml's `settings: [mail]`): Settings →
+# Mail of the core, when it goes over SMTP, kept in step before each of the
+# agent's rounds; the alerts' mailboxes are Settings → Mail's "Alert
+# mailboxes". They win over the person's values below.
+#
 # Set by a person in the .env (the agent keeps unknown lines), optional:
 #   GRAFANA_ALERT_EMAILS          the alerts' mailboxes, separated by `;`
 #   GF_SMTP_ENABLED=true, GF_SMTP_HOST (host:port), GF_SMTP_USER,
@@ -168,6 +173,16 @@ services:
       # Grafana's [smtp] has no CA file: a private mail server's CA is Go's.
       SSL_CERT_FILE: ${GRAFANA_SMTP_CA_FILE:+/etc/qd/smtp-ca.crt}
       GF_AUTH_GENERIC_OAUTH_TLS_CLIENT_CA: ${QD_WEB_CA_FILE:+/etc/qd/web-ca.crt}
+      # Settings → Mail, written by the agent (module.yaml's settings);
+      # when set the entrypoint takes them over the GF_SMTP_* above.
+      QD_MAIL_ENABLED: ${QD_MAIL_ENABLED:-}
+      QD_MAIL_HOST: ${QD_MAIL_HOST:-}
+      QD_MAIL_SECURITY: ${QD_MAIL_SECURITY:-}
+      QD_MAIL_USER: ${QD_MAIL_USER:-}
+      QD_MAIL_FROM_ADDRESS: ${QD_MAIL_FROM_ADDRESS:-}
+      QD_MAIL_FROM_NAME: ${QD_MAIL_FROM_NAME:-}
+      QD_MAIL_ALERT_EMAILS: ${QD_MAIL_ALERT_EMAILS:-}
+      QD_MAIL_REVISION: ${QD_MAIL_REVISION:-}
     secrets:
       - grafana-secret-key
       - grafana-admin-password
@@ -183,7 +198,7 @@ services:
       - ./config/grafana/without-mail:/etc/qd/grafana/without-mail:ro
       - ./config/grafana/dashboards:/var/lib/grafana-dashboards:ro
       - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
-      - ${GRAFANA_SMTP_PASSWORD_FILE:-/dev/null}:/run/qd/smtp-password:ro
+      - ${QD_MAIL_PASSWORD_FILE:-${GRAFANA_SMTP_PASSWORD_FILE:-/dev/null}}:/run/qd/smtp-password:ro
       - ${GRAFANA_SMTP_CA_FILE:-/dev/null}:/etc/qd/smtp-ca.crt:ro
       - ${QD_WEB_CA_FILE:-/dev/null}:/etc/qd/web-ca.crt:ro
     # The OIDC provider and the core's internal entry point (the alerts'
