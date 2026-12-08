@@ -34,7 +34,8 @@
 // the mail's template is made of `machines.alerts.mail.*` and, for an alert
 // Grafana makes itself when it cannot evaluate a rule (DatasourceError,
 // DatasourceNoData: no `vm`), `machines.alerts.metrics_unavailable` with the
-// rule's name. Grafana interpolates `$VAR` in contact points only (0072,
+// rule's name; an alert with no summary of ours (a contact point's test
+// send) shows Grafana's own `summary`, or its name (TestAlert). Grafana interpolates `$VAR` in contact points only (0072,
 // V2), so an environment variable anywhere else is refused.
 
 /** The languages of the mail, in its order: Spanish first (point 8). */
@@ -191,7 +192,7 @@ export function templates(texts) {
       rule: "{{ .Labels.rulename }}",
     });
     lines.push(
-      `{{ define "qd.summary.${lang}" }}{{ if or ${datasource} }}${unavailable}{{ else }}{{ .Annotations.summary_${lang} }}{{ end }}{{ end }}`,
+      `{{ define "qd.summary.${lang}" }}{{ if or ${datasource} }}${unavailable}{{ else if .Annotations.summary_${lang} }}{{ .Annotations.summary_${lang} }}{{ else if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ .Labels.alertname }}{{ end }}{{ end }}`,
       `{{ define "qd.state.${lang}" }}{{ if eq .Status "firing" }}${t(lang, "stateFiring")}{{ else }}${t(lang, "stateResolved")}{{ end }}{{ end }}`,
     );
   }

@@ -640,7 +640,7 @@ groups:
             datasourceUid: "loki"
             model:
               refId: "A"
-              expr: "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"}[5m]))"
+              expr: "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection` [5m]))"
               queryType: "instant"
           - refId: "C"
             datasourceUid: "__expr__"
@@ -660,6 +660,72 @@ groups:
           summary_en: "{{ $labels.container }} on {{ $labels.vm }} logged {{ with $values.A }}{{ humanize .Value }}{{ end }} error lines in 5 minutes: look them up in Grafana, Explore, Loki"
         labels:
           qd_alert: "errors_logged"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-cut-failed"
+        title: "cut_failed"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "loki"
+            model:
+              refId: "A"
+              expr: "sum by (vm, dataset, cut, error, cause) (count_over_time({compose_project=\"quality\", level=\"error\"} |~ `\"msg\":\"a (scheduled )?cut failed` | json dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\" | __error__=\"\" [10m]))"
+              queryType: "instant"
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "Falló el corte {{ $labels.cut }} de {{ $labels.dataset }}{{ with $labels.error }} ({{ . }}){{ end }}{{ with $labels.cause }}: {{ . }}{{ end }}. Vea el tablero «Logs por ejecución» en Grafana"
+          summary_en: "The cut {{ $labels.cut }} of {{ $labels.dataset }} failed{{ with $labels.error }} ({{ . }}){{ end }}{{ with $labels.cause }}: {{ . }}{{ end }}. See the “Logs por ejecución” dashboard in Grafana"
+        labels:
+          qd_alert: "cut_failed"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-mail-failed"
+        title: "mail_failed"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "loki"
+            model:
+              refId: "A"
+              expr: "count by (vm, campaign, reason) (sum by (vm, campaign, reason, advisor) (count_over_time({compose_project=~\"core|quality\", level=~\"warn|error\"} |~ `\"msg\":\"(campaign e-mail (bounced|failed)|campaign invitation failed|[^\"]*could not send the email|users: activation email failed)` | json campaign=\"campaign\", reason=\"reason\", advisor=\"advisor\" | __error__=\"\" | label_format reason=`{{ if .reason }}{{ .reason }}{{ else }}error{{ end }}` [15m])))"
+              queryType: "instant"
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "No se enviaron correos a {{ with $values.A }}{{ humanize .Value }}{{ end }} destinatarios en 15 minutos (campaña {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, motivo {{ $labels.reason }}). Revise Configuración → Correo y las entregas de la campaña"
+          summary_en: "E-mails to {{ with $values.A }}{{ humanize .Value }}{{ end }} recipients were not sent in 15 minutes (campaign {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, reason {{ $labels.reason }}). Check Settings → Mail and the campaign's deliveries"
+        labels:
+          qd_alert: "mail_failed"
           severity: "warning"
         isPaused: false
   - orgId: 1

@@ -18,6 +18,8 @@
       "runner_paused": "The runner on {{vm}} has stopped claiming runs: {{reason}}",
       "missed_fires": "{{count}} scheduled fires were missed in the last 15 minutes",
       "errors_logged": "{{container}} on {{vm}} logged {{count}} error lines in 5 minutes: look them up in Grafana, Explore, Loki",
+      "cut_failed": "The cut {{cut}} of {{dataset}} failed{{error}}{{cause}}. See the “Logs por ejecución” dashboard in Grafana",
+      "mail_failed": "E-mails to {{count}} recipients were not sent in 15 minutes (campaign {{campaign}}, reason {{reason}}). Check Settings → Mail and the campaign's deliveries",
       "mail": {
         "language": "English",
         "firing": "ALERT",

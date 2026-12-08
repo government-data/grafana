@@ -7,7 +7,9 @@
     "engine": "{{ $labels.engine }}",
     "line": "{{ $labels.line }}",
     "reason": "{{ $labels.reason }}",
-    "container": "{{ $labels.container }}"
+    "container": "{{ $labels.container }}",
+    "dataset": "{{ $labels.dataset }}",
+    "cut": "{{ $labels.cut }}"
   },
   "groups": [
     {
@@ -242,11 +244,39 @@
           "qd_alert": "errors_logged",
           "severity": "warning",
           "datasource": "loki",
-          "expr": "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"}[5m]))",
+          "expr": "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection` [5m]))",
           "above": 0,
           "for": "0s",
           "values": {
             "count": "{{ with $values.A }}{{ humanize .Value }}{{ end }}"
+          }
+        },
+        {
+          "uid": "qd-cut-failed",
+          "title": "cut_failed",
+          "qd_alert": "cut_failed",
+          "severity": "warning",
+          "datasource": "loki",
+          "expr": "sum by (vm, dataset, cut, error, cause) (count_over_time({compose_project=\"quality\", level=\"error\"} |~ `\"msg\":\"a (scheduled )?cut failed` | json dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\" | __error__=\"\" [10m]))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "error": "{{ with $labels.error }} ({{ . }}){{ end }}",
+            "cause": "{{ with $labels.cause }}: {{ . }}{{ end }}"
+          }
+        },
+        {
+          "uid": "qd-mail-failed",
+          "title": "mail_failed",
+          "qd_alert": "mail_failed",
+          "severity": "warning",
+          "datasource": "loki",
+          "expr": "count by (vm, campaign, reason) (sum by (vm, campaign, reason, advisor) (count_over_time({compose_project=~\"core|quality\", level=~\"warn|error\"} |~ `\"msg\":\"(campaign e-mail (bounced|failed)|campaign invitation failed|[^\"]*could not send the email|users: activation email failed)` | json campaign=\"campaign\", reason=\"reason\", advisor=\"advisor\" | __error__=\"\" | label_format reason=`{{ if .reason }}{{ .reason }}{{ else }}error{{ end }}` [15m])))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "count": "{{ with $values.A }}{{ humanize .Value }}{{ end }}",
+            "campaign": "{{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}"
           }
         }
       ]
