@@ -45,7 +45,7 @@ function properties(spec, t) {
   if (values) out.push({ id: "mappings", value: mappings(values, t) });
   if (color) out.push({ id: "color", value: { mode: "fixed", fixedColor: color } });
   // A link on each value: a URL with Grafana's data link variables
-  // (`${__value.raw}`, `${__dashboard.uid}`, `${__url_time_range}`).
+  // (`${__value.raw}`, `${__dashboard.uid}`, `${__from}`, `${__to}`).
   if (link) out.push({ id: "links", value: [{ title: t(link.title), url: link.url }] });
   if (spec.thresholds) {
     out.push({ id: "color", value: { mode: "thresholds" } });
