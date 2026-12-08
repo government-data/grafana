@@ -100,7 +100,9 @@ topology:
 # through to the module's gate.
 # Settings → Mail of the core, kept in step by the agent in the .env
 # (QD_MAIL_*) and secrets/mail-password: Grafana mails the alerts itself.
-settings: [mail]
+# The platform's time zone (Settings → Platform), kept in step as
+# QD_TIMEZONE: every time Grafana shows, and the alert mail's, is in it.
+settings: [mail, timezone]
 
 internal_hosts:
   - { prefix: mimir, service: gate, port: 8443 }

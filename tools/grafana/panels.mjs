@@ -173,6 +173,20 @@ function transformations(p, t) {
   const steps = [];
   // A LogQL table: one series per label set, made one row each.
   if (p.logql) steps.push({ id: "labelsToFields", options: { mode: "columns" } }, { id: "merge", options: {} });
+  // A column holding epoch milliseconds (`time: true`) shown as a time, in
+  // the dashboard's time zone.
+  const times = columns.filter(([, s]) => s?.time).map(([a]) => a);
+  if (times.length) {
+    steps.push({
+      id: "convertFieldType",
+      options: {
+        conversions: times.flatMap((a) => [
+          { targetField: a, destinationType: "number" },
+          { targetField: a, destinationType: "time" },
+        ]),
+      },
+    });
+  }
   const name = (alias) => (p.pivot && alias === p.pivot.row ? `${alias}\\${p.pivot.column}` : alias);
   if (p.pivot) {
     steps.push({

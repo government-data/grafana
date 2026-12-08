@@ -9,11 +9,12 @@ templates:
       {{ define "qd.state.es" }}{{ if eq .Status "firing" }}activa{{ else }}resuelta{{ end }}{{ end }}
       {{ define "qd.summary.en" }}{{ if or (eq .Labels.alertname "DatasourceError") (eq .Labels.alertname "DatasourceNoData") }}Metrics not available: Grafana cannot evaluate rule {{ .Labels.rulename }}{{ else if .Annotations.summary_en }}{{ .Annotations.summary_en }}{{ else if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ .Labels.alertname }}{{ end }}{{ end }}
       {{ define "qd.state.en" }}{{ if eq .Status "firing" }}firing{{ else }}resolved{{ end }}{{ end }}
+      {{ define "qd.time" }}{{ if eq .Status "resolved" }}{{ .EndsAt | tz "@QD_TIMEZONE@" | date "2006-01-02 15:04 MST" }}{{ else }}{{ .StartsAt | tz "@QD_TIMEZONE@" | date "2006-01-02 15:04 MST" }}{{ end }}{{ end }}
       {{ define "qd.machine" }}{{ if .CommonLabels.vm }}{{ .CommonLabels.vm }}{{ else }}sin máquina / no machine{{ end }}{{ end }}
       {{ define "qd.subject" }}[{{ if eq .Status "firing" }}ALERTA / ALERT{{ else }}RESUELTA / RESOLVED{{ end }}] {{ template "qd.machine" . }}: {{ with index .Alerts 0 }}{{ template "qd.summary.es" . }} / {{ template "qd.summary.en" . }}{{ end }}{{ end }}
       {{ define "qd.body" }}Español:
-      {{ range .Alerts }}- {{ template "qd.summary.es" . }} ({{ template "qd.state.es" . }})
+      {{ range .Alerts }}- {{ template "qd.summary.es" . }} ({{ template "qd.state.es" . }}, {{ template "qd.time" . }})
       {{ end }}
       English:
-      {{ range .Alerts }}- {{ template "qd.summary.en" . }} ({{ template "qd.state.en" . }})
+      {{ range .Alerts }}- {{ template "qd.summary.en" . }} ({{ template "qd.state.en" . }}, {{ template "qd.time" . }})
       {{ end }}{{ end }}

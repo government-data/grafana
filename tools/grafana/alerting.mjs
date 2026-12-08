@@ -43,6 +43,8 @@ export const LANGUAGES = ["es", "en"];
 const MAIL_KEYS = ["language", "firing", "resolved", "stateFiring", "stateResolved", "noMachine"];
 const DATASOURCE_ALERTS = ["DatasourceError", "DatasourceNoData"];
 const TEMPLATE = "qd-mail";
+/** The platform's time zone in the mail's template, filled in at Grafana's start. */
+export const ZONE = "@QD_TIMEZONE@";
 
 /** The `{{name}}` placeholders of a catalogue text, sorted. */
 export function placeholders(text) {
@@ -197,12 +199,17 @@ export function templates(texts) {
     );
   }
   const summaries = LANGUAGES.map((l) => `{{ template "qd.summary.${l}" . }}`).join(" / ");
+  // When it began, or ended once resolved, in the platform's time zone:
+  // the entrypoint replaces ${ZONE} with the agent's QD_TIMEZONE.
+  lines.push(
+    `{{ define "qd.time" }}{{ if eq .Status "resolved" }}{{ .EndsAt | tz "${ZONE}" | date "2006-01-02 15:04 MST" }}{{ else }}{{ .StartsAt | tz "${ZONE}" | date "2006-01-02 15:04 MST" }}{{ end }}{{ end }}`,
+  );
   lines.push(
     `{{ define "qd.machine" }}{{ if .CommonLabels.vm }}{{ .CommonLabels.vm }}{{ else }}${both("noMachine")}{{ end }}{{ end }}`,
     `{{ define "qd.subject" }}[{{ if eq .Status "firing" }}${both("firing")}{{ else }}${both("resolved")}{{ end }}] {{ template "qd.machine" . }}: {{ with index .Alerts 0 }}${summaries}{{ end }}{{ end }}`,
     `{{ define "qd.body" }}${LANGUAGES.map(
       (l) =>
-        `${t(l, "language")}:\n{{ range .Alerts }}- {{ template "qd.summary.${l}" . }} ({{ template "qd.state.${l}" . }})\n{{ end }}`,
+        `${t(l, "language")}:\n{{ range .Alerts }}- {{ template "qd.summary.${l}" . }} ({{ template "qd.state.${l}" . }}, {{ template "qd.time" . }})\n{{ end }}`,
     ).join("\n")}{{ end }}`,
   );
   return {
