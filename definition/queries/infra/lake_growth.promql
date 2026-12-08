@@ -1,0 +1,2 @@
+label_replace(max(delta(rustfs_cluster_usage_buckets_total_bytes{lake_bucket="qd-store-observability-logs"}[1d])), "kind", "1-logs", "", "")
+or label_replace(max(delta(rustfs_cluster_usage_buckets_total_bytes{lake_bucket="qd-store-observability-metrics"}[1d])), "kind", "2-metrics", "", "")

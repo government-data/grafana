@@ -35,7 +35,7 @@ export const thresholds = (steps) => ({
 
 /** A column's own field properties beyond its width. */
 function properties(spec, t) {
-  const { unit, decimals, min, max, bar, values, color } = spec;
+  const { unit, decimals, min, max, bar, values, color, link } = spec;
   const out = [];
   if (unit) out.push({ id: "unit", value: unit });
   if (decimals !== undefined) out.push({ id: "decimals", value: decimals });
@@ -44,6 +44,9 @@ function properties(spec, t) {
   if (bar) out.push({ id: "custom.cellOptions", value: { type: "gauge", mode: "basic" } });
   if (values) out.push({ id: "mappings", value: mappings(values, t) });
   if (color) out.push({ id: "color", value: { mode: "fixed", fixedColor: color } });
+  // A link on each value: a URL with Grafana's data link variables
+  // (`${__value.raw}`, `${__dashboard.uid}`, `${__from}`, `${__to}`).
+  if (link) out.push({ id: "links", value: [{ title: t(link.title), url: link.url }] });
   if (spec.thresholds) {
     out.push({ id: "color", value: { mode: "thresholds" } });
     out.push({ id: "thresholds", value: thresholds(spec.thresholds) });

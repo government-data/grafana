@@ -19,6 +19,9 @@ datasources:
     editable: false
     jsonData:
       maxLines: 1000
+      # No ruler in this Loki (the module's alerts are Grafana's): Alerting
+      # does not ask it for rules (a 404 on every rules page).
+      manageAlerts: false
       derivedFields:
         - name: request_id
           matcherType: regex
@@ -38,3 +41,10 @@ datasources:
           datasourceUid: loki
           url: '{vm=~".+"} |= "$${__value.raw}"'
           urlDisplayLabel: Every line of this run
+        # A run's id as services log it now (`"run":"…"`, sdk decision
+        # 0027): opens the "Logs por ejecución" dashboard on that run.
+        - name: run
+          matcherType: regex
+          matcherRegex: '"run":"([0-9a-f-]{36})"'
+          url: '/grafana/d/qd-run-logs-es?var-run=$${__value.raw}&from=now-7d&to=now'
+          urlDisplayLabel: Logs por ejecución

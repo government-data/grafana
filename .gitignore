@@ -7,3 +7,6 @@ secrets/
 dist/
 node_modules/
 tools/manifest/target/
+
+# Local tool settings (MCP), never the project's.
+.mcp.json

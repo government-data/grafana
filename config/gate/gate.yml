@@ -34,8 +34,6 @@ http:
       rule: "Path(`/api/v1/push`)"
       tls: {}
       service: mimir
-      observability:
-        accessLogs: false
     mimir-read:
       entryPoints: [mimir]
       rule: "PathPrefix(`/`)"
@@ -47,8 +45,6 @@ http:
       rule: "Path(`/loki/api/v1/push`)"
       tls: {}
       service: loki
-      observability:
-        accessLogs: false
     loki-refused:
       entryPoints: [loki]
       rule: "PathPrefix(`/`)"

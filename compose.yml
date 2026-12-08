@@ -49,9 +49,11 @@
 #
 # The agent's .env: IMAGE_*, QD_SECRETS_DIR, QD_MACHINE_DIR, QD_CORE_NAME,
 # QD_OIDC_ISSUER, QD_OIDC_HOST, QD_OIDC_PEOPLE_CLIENT_ID, QD_LAKE_NAME,
-# QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS, QD_DOCKER_GID.
+# QD_LAKE_GATE, QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS, QD_DOCKER_GID,
+# QD_JOURNAL_GID.
 # On another machine the node agent's: IMAGE_*, QD_MACHINE_DIR,
-# QD_SECRETS_DIR, QD_MACHINE_NAME, QD_CORE_NAME, QD_CORE_ADDR, QD_DOCKER_GID.
+# QD_SECRETS_DIR, QD_MACHINE_NAME, QD_CORE_NAME, QD_CORE_ADDR, QD_DOCKER_GID,
+# QD_JOURNAL_GID.
 # Compose interpolates the whole file whatever service it starts, so every
 # value it requires (`:?`) must be set on every machine, also for
 # `up alloy` alone: the five IMAGE_* (an agent resolves every one this file
@@ -59,8 +61,17 @@
 # QD_CORE_NAME. The other values are checked by the services that read them
 # when they start. `up alloy` alone makes no network (host network) and
 # needs no edge network.
-# QD_DOCKER_GID is the group owning that host's Docker socket; 999 only
-# when an agent could not read it.
+# QD_DOCKER_GID is the group owning that host's Docker socket, and
+# QD_JOURNAL_GID the one owning its /var/log/journal. When an agent could not
+# read one: 999 for Docker's, 65534 (nogroup, grants nothing) for the
+# journal's, so the two never repeat a group_add item (Compose refuses a
+# list with equal items); an agent leaves QD_JOURNAL_GID out when it is
+# Docker's group.
+#
+# The agent's QD_MAIL_* (module.yaml's `settings: [mail]`): Settings →
+# Mail of the core, when it goes over SMTP, kept in step before each of the
+# agent's rounds; the alerts' mailboxes are Settings → Mail's "Alert
+# mailboxes". They win over the person's values below.
 #
 # Set by a person in the .env (the agent keeps unknown lines), optional:
 #   GRAFANA_ALERT_EMAILS          the alerts' mailboxes, separated by `;`
@@ -111,6 +122,12 @@ secrets:
 
 x-hardened: &hardened
   restart: unless-stopped
+  # Docker's `local` driver keeps 2 files of 10 MB: only a buffer until
+  # Alloy, reading it over Docker's API as any other, ships the lines to
+  # Loki (sdk decision 0027, point 6).
+  logging:
+    driver: local
+    options: { max-size: "10m", max-file: "2" }
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
 
@@ -121,6 +138,9 @@ services:
     user: "0:0"
     network_mode: none
     entrypoint: ["/etc/qd/prepare.sh"]
+    logging:
+      driver: local
+      options: { max-size: "10m", max-file: "2" }
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     security_opt: ["no-new-privileges:true"]
@@ -159,6 +179,18 @@ services:
       # Grafana's [smtp] has no CA file: a private mail server's CA is Go's.
       SSL_CERT_FILE: ${GRAFANA_SMTP_CA_FILE:+/etc/qd/smtp-ca.crt}
       GF_AUTH_GENERIC_OAUTH_TLS_CLIENT_CA: ${QD_WEB_CA_FILE:+/etc/qd/web-ca.crt}
+      # Settings → Mail, written by the agent (module.yaml's settings);
+      # when set the entrypoint takes them over the GF_SMTP_* above.
+      QD_MAIL_ENABLED: ${QD_MAIL_ENABLED:-}
+      QD_MAIL_HOST: ${QD_MAIL_HOST:-}
+      QD_MAIL_SECURITY: ${QD_MAIL_SECURITY:-}
+      QD_MAIL_USER: ${QD_MAIL_USER:-}
+      QD_MAIL_FROM_ADDRESS: ${QD_MAIL_FROM_ADDRESS:-}
+      QD_MAIL_FROM_NAME: ${QD_MAIL_FROM_NAME:-}
+      QD_MAIL_ALERT_EMAILS: ${QD_MAIL_ALERT_EMAILS:-}
+      QD_MAIL_REVISION: ${QD_MAIL_REVISION:-}
+      # The platform's time zone, written by the agent (settings: timezone).
+      QD_TIMEZONE: ${QD_TIMEZONE:-}
     secrets:
       - grafana-secret-key
       - grafana-admin-password
@@ -174,7 +206,7 @@ services:
       - ./config/grafana/without-mail:/etc/qd/grafana/without-mail:ro
       - ./config/grafana/dashboards:/var/lib/grafana-dashboards:ro
       - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
-      - ${GRAFANA_SMTP_PASSWORD_FILE:-/dev/null}:/run/qd/smtp-password:ro
+      - ${QD_MAIL_PASSWORD_FILE:-${GRAFANA_SMTP_PASSWORD_FILE:-/dev/null}}:/run/qd/smtp-password:ro
       - ${GRAFANA_SMTP_CA_FILE:-/dev/null}:/etc/qd/smtp-ca.crt:ro
       - ${QD_WEB_CA_FILE:-/dev/null}:/etc/qd/web-ca.crt:ro
     # The OIDC provider and the core's internal entry point (the alerts'
@@ -285,10 +317,13 @@ services:
     user: "10001:10001"
     read_only: true
     # 473: the image's own group, which owns /var/lib/alloy/data (so its
-    # volume); the Docker socket's group, whose containers' logs it reads.
+    # volume); the Docker socket's group, whose containers' logs it reads;
+    # the journal's group, whose platform units' entries it reads under
+    # /host/root/var/log/journal (sdk decision 0027, point 7).
     group_add:
       - "473"
       - "${QD_DOCKER_GID:-999}"
+      - "${QD_JOURNAL_GID:-65534}"
     network_mode: host
     command:
       - run

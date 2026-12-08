@@ -19,7 +19,16 @@
       "query": "label_values(up{job=\"host\"}, vm)",
       "all": false
     },
-    "run_id": {
+    "run": {
+      "kind": "textbox"
+    },
+    "dataset": {
+      "kind": "textbox"
+    },
+    "cut": {
+      "kind": "textbox"
+    },
+    "request_id": {
       "kind": "textbox"
     },
     "engine": {
@@ -218,6 +227,96 @@
         },
         {
           "type": "row",
+          "title": "infra.row_lake",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "stat",
+              "title": "infra.lake_logs",
+              "w": 8,
+              "h": 6,
+              "promql": "lake_logs.promql",
+              "graph": true,
+              "since": "24h",
+              "unit": "bytes",
+              "decimals": 1,
+              "color": "blue",
+              "description": [
+                "infra.lake_note"
+              ]
+            },
+            {
+              "type": "stat",
+              "title": "infra.lake_metrics",
+              "w": 8,
+              "h": 6,
+              "promql": "lake_metrics.promql",
+              "graph": true,
+              "since": "24h",
+              "unit": "bytes",
+              "decimals": 1,
+              "color": "purple",
+              "description": [
+                "infra.lake_note"
+              ]
+            },
+            {
+              "type": "stat",
+              "title": "infra.lake_growth",
+              "w": 8,
+              "h": 6,
+              "promql": "lake_growth.promql",
+              "since": "24h",
+              "unit": "bytes",
+              "decimals": 1,
+              "color": "text",
+              "legend": "{{kind}}",
+              "series": {
+                "1-logs": {
+                  "label": "infra.series.logs"
+                },
+                "2-metrics": {
+                  "label": "infra.series.metrics"
+                }
+              },
+              "description": [
+                "infra.lake_growth_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "infra.lake_buckets",
+              "w": 24,
+              "h": 8,
+              "promql": "lake_buckets.promql",
+              "since": "7d",
+              "style": "lines",
+              "unit": "bytes",
+              "decimals": 1,
+              "legend": "{{lake_bucket}}",
+              "values": true,
+              "series": {
+                "qd-lake": {
+                  "label": "infra.series.lake"
+                },
+                "qd-store-observability-logs": {
+                  "label": "infra.series.logs"
+                },
+                "qd-store-observability-metrics": {
+                  "label": "infra.series.metrics"
+                }
+              },
+              "description": [
+                "infra.lake_buckets_note"
+              ],
+              "points": 400
+            }
+          ]
+        },
+        {
+          "type": "row",
           "title": "infra.row_alerts",
           "w": 24,
           "h": 1,
@@ -244,29 +343,101 @@
       ],
       "time": "now-24h",
       "variables": [
-        "run_id"
+        "run",
+        "dataset",
+        "cut",
+        "request_id"
       ],
       "panels": [
         {
           "type": "text",
           "title": "run-logs.matching",
           "w": 24,
-          "h": 4
+          "h": 5
         },
         {
-          "type": "timeseries",
-          "title": "run-logs.lines_per_service",
+          "type": "table",
+          "title": "run-logs.runs",
           "w": 24,
-          "h": 7,
-          "logql": "sum by (service) (count_over_time({compose_project=~\".+\", service!~\"grafana|loki|alloy\"} |= `${run_id}` [$__auto]))",
-          "legend": "{{service}}"
+          "h": 9,
+          "logql": "sum by (time, run, kind, dataset, cut, outcome, error, cause) (count_over_time({compose_project=\"quality\"} |~ `\"msg\":\"(run done|run failed|bundle refused)` | json run=\"run\", kind=\"kind\", dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\", msg=\"msg\" | __error__=\"\" | dataset=~\"${dataset}.*\" | cut=~\"${cut}.*\" | label_format time=`{{ __timestamp__ | unixEpochMillis }}`, outcome=`{{ if eq .msg \"run done\" }}done{{ else }}failed{{ end }}` [$__range]))",
+          "sort": [
+            "time",
+            "desc"
+          ],
+          "columns": {
+            "time": {
+              "w": 160,
+              "time": true
+            },
+            "outcome": {
+              "w": 90,
+              "values": {
+                "done": "run-logs.outcome.done",
+                "failed": "run-logs.outcome.failed"
+              }
+            },
+            "dataset": {
+              "w": 170
+            },
+            "cut": {
+              "w": 100
+            },
+            "kind": {
+              "w": 110
+            },
+            "run": {
+              "w": 300,
+              "link": {
+                "title": "run-logs.open_run",
+                "url": "/d/${__dashboard.uid}?var-run=${__value.raw}&var-dataset=${dataset}&var-cut=${cut}&from=${__from}&to=${__to}"
+              }
+            },
+            "error": {
+              "w": 160
+            },
+            "cause": null
+          }
+        },
+        {
+          "type": "logs",
+          "title": "run-logs.cause",
+          "w": 24,
+          "h": 5,
+          "order": "asc",
+          "logql": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` |~ `\"msg\":\"(run failed|statement failed|run ended: failed|bundle refused|a (scheduled )?cut failed)` | json | line_format `{{ .container }} · {{ .msg }}{{ with .dataset }} · {{ . }}{{ end }}{{ with .cut }} {{ . }}{{ end }}{{ with .statement }} · {{ . }}{{ end }}{{ with .error }} · {{ . }}{{ end }}{{ with .cause }} · {{ . }}{{ end }}`"
         },
         {
           "type": "logs",
           "title": "run-logs.lines",
           "w": 24,
-          "h": 16,
-          "logql": "{compose_project=~\".+\", service!~\"grafana|loki|alloy\"} |= `${run_id}`"
+          "h": 14,
+          "order": "asc",
+          "logql": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` | json | line_format `{{ .container }} · {{ .msg }}{{ with .kind }} · {{ . }}{{ end }}{{ with .attempt }} #{{ . }}{{ end }}{{ with .trino_query_id }} · {{ . }}{{ end }}{{ with .statement }} · {{ . }}{{ end }}{{ with .error }} · {{ . }}{{ end }}{{ with .cause }} · {{ . }}{{ end }}{{ with .request_id }} · {{ . }}{{ end }}`"
+        },
+        {
+          "type": "logs",
+          "title": "run-logs.queries",
+          "w": 12,
+          "h": 8,
+          "order": "asc",
+          "logql": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` |~ `\"trino_query_id\"|\"msg\":\"statement failed\"` | json | line_format `{{ with .trino_query_id }}{{ . }}{{ else }}✗ {{ .statement }} · {{ .error }}{{ end }}`"
+        },
+        {
+          "type": "timeseries",
+          "title": "run-logs.lines_per_service",
+          "w": 12,
+          "h": 8,
+          "logql": "sum by (container) (count_over_time({vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` [$__auto]))",
+          "legend": "{{container}}"
+        },
+        {
+          "type": "logs",
+          "title": "run-logs.request",
+          "w": 24,
+          "h": 7,
+          "order": "asc",
+          "logql": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"request_id\":\"${request_id}\"`"
         }
       ]
     },

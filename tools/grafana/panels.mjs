@@ -52,8 +52,9 @@ function look(p, t) {
         options: {
           cellHeight: "sm",
           showHeader: true,
-          // A pivoted table's rows by its first column.
+          // A pivoted table's rows by its first column; or by `sort`.
           ...(p.pivot ? { sortBy: [{ displayName: t(labelKey(p.pivot.row, p.columns[p.pivot.row])), desc: false }] } : {}),
+          ...(p.sort ? { sortBy: [{ displayName: t(labelKey(p.sort[0], p.columns[p.sort[0]])), desc: p.sort[1] === "desc" }] } : {}),
         },
       };
     case "stat":
@@ -87,7 +88,15 @@ function look(p, t) {
     case "alertlist":
       return { options: alertlist(p) };
     default:
-      return { options: { showTime: true, sortOrder: "Descending", wrapLogMessage: true } };
+      // `order: "asc"`: oldest first, a run's lines in the order they happened.
+      return {
+        options: {
+          showTime: true,
+          sortOrder: p.order === "asc" ? "Ascending" : "Descending",
+          wrapLogMessage: true,
+          ...(p.order === "asc" ? { showLabels: false, prettifyLogMessage: false, dedupStrategy: "none" } : {}),
+        },
+      };
   }
 }
 
@@ -118,12 +127,14 @@ function target(p, query, datasources) {
       refId: "A",
     };
   }
+  // A table reads a metric query once, over the time range (instant).
   return {
     datasource: datasources.loki,
     editorMode: "code",
     expr: p.logql,
     ...(p.legend ? { legendFormat: p.legend } : {}),
-    queryType: "range",
+    queryType: p.type === "table" ? "instant" : "range",
+    ...(p.type === "logs" ? { maxLines: 1000 } : {}),
     refId: "A",
   };
 }
@@ -139,7 +150,11 @@ export function panel(p, id, gridPos, ctx) {
     out.datasource = p.promql ? datasources.mimir : datasources.loki;
     out.targets = [target(p, p.promql && queryOf(`${slug}/${p.promql}`), datasources)];
   }
-  if (p.type === "timeseries") out.maxDataPoints = 100;
+  // `points`: more of them for a long range (a week in steps of minutes).
+  if (p.type === "timeseries") out.maxDataPoints = p.points ?? 100;
+  // Its own time range, the last `since` (`7d`), whatever the dashboard's;
+  // its description says so (the header's note would cut a card's title).
+  if (p.since) Object.assign(out, { timeFrom: p.since, hideTimeOverride: true });
   // One panel for each value of the variable, side by side.
   if (p.repeat) Object.assign(out, { repeat: p.repeat, repeatDirection: "h", maxPerRow: 4 });
   if (fieldConfig) out.fieldConfig = fieldConfig;
@@ -160,6 +175,22 @@ function transformations(p, t) {
   const columns = Object.entries(p.columns ?? {});
   if (!columns.length) return [];
   const steps = [];
+  // A LogQL table: one series per label set, made one row each.
+  if (p.logql) steps.push({ id: "labelsToFields", options: { mode: "columns" } }, { id: "merge", options: {} });
+  // A column holding epoch milliseconds (`time: true`) shown as a time, in
+  // the dashboard's time zone.
+  const times = columns.filter(([, s]) => s?.time).map(([a]) => a);
+  if (times.length) {
+    steps.push({
+      id: "convertFieldType",
+      options: {
+        conversions: times.flatMap((a) => [
+          { targetField: a, destinationType: "number" },
+          { targetField: a, destinationType: "time" },
+        ]),
+      },
+    });
+  }
   const name = (alias) => (p.pivot && alias === p.pivot.row ? `${alias}\\${p.pivot.column}` : alias);
   if (p.pivot) {
     steps.push({
@@ -168,8 +199,10 @@ function transformations(p, t) {
     });
   }
   const renameByName = Object.fromEntries(columns.map(([a, s]) => [name(a), t(labelKey(a, s))]));
-  const indexByName = p.pivot ? Object.fromEntries(columns.map(([a], i) => [name(a), i])) : {};
-  const excludeByName = p.type === "table" && p.promql ? { Time: true } : {};
+  // A pivoted or LogQL table's columns in the order given (labels come sorted).
+  const indexByName = p.pivot || p.logql ? Object.fromEntries(columns.map(([a], i) => [name(a), i])) : {};
+  const excludeByName =
+    p.type === "table" && p.promql ? { Time: true } : p.type === "table" && p.logql ? { Time: true, Value: true } : {};
   steps.push({ id: "organize", options: { excludeByName, indexByName, renameByName } });
   return steps;
 }

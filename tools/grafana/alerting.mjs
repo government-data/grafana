@@ -6,6 +6,7 @@
 //
 // The definition (alerts.json):
 //   datasource     the uid of the Prometheus datasource the rules read (Mimir)
+//                  unless a rule names its own
 //   values         placeholder → what replaces `{{placeholder}}` in every
 //                  rule's summary (Grafana's template: `{{ $labels.vm }}`)
 //   groups         [{ name, interval, rules }], one rule group each, all in
@@ -14,7 +15,9 @@
 //                  a nested path, and cannot find that path again on the
 //                  next start, so every start would make new folders)
 //   rule           { uid, title, qd_alert, severity (all but the heartbeat),
-//                  expr (PromQL, an instant query A), below | above (the
+//                  datasource (optional: `loki` makes expr LogQL, a metric
+//                  query read as instant), expr (PromQL, an instant query
+//                  A), below | above (the
 //                  threshold C on A), for, noData (default OK), values
 //                  (more placeholders, or literal text such as "10 %") }
 //   policy         the root route (receiver, group_by, group_wait,
@@ -31,7 +34,8 @@
 // the mail's template is made of `machines.alerts.mail.*` and, for an alert
 // Grafana makes itself when it cannot evaluate a rule (DatasourceError,
 // DatasourceNoData: no `vm`), `machines.alerts.metrics_unavailable` with the
-// rule's name. Grafana interpolates `$VAR` in contact points only (0072,
+// rule's name; an alert with no summary of ours (a contact point's test
+// send) shows Grafana's own `summary`, or its name (TestAlert). Grafana interpolates `$VAR` in contact points only (0072,
 // V2), so an environment variable anywhere else is refused.
 
 /** The languages of the mail, in its order: Spanish first (point 8). */
@@ -39,6 +43,8 @@ export const LANGUAGES = ["es", "en"];
 const MAIL_KEYS = ["language", "firing", "resolved", "stateFiring", "stateResolved", "noMachine"];
 const DATASOURCE_ALERTS = ["DatasourceError", "DatasourceNoData"];
 const TEMPLATE = "qd-mail";
+/** The platform's time zone in the mail's template, filled in at Grafana's start. */
+export const ZONE = "@QD_TIMEZONE@";
 
 /** The `{{name}}` placeholders of a catalogue text, sorted. */
 export function placeholders(text) {
@@ -121,8 +127,11 @@ function rule(def, r, texts) {
       {
         refId: "A",
         relativeTimeRange: { from: 600, to: 0 },
-        datasourceUid: def.datasource,
-        model: { refId: "A", expr: r.expr, instant: true, range: false },
+        datasourceUid: r.datasource ?? def.datasource,
+        model:
+          (r.datasource ?? def.datasource) === "loki"
+            ? { refId: "A", expr: r.expr, queryType: "instant" }
+            : { refId: "A", expr: r.expr, instant: true, range: false },
       },
       {
         refId: "C",
@@ -185,17 +194,22 @@ export function templates(texts) {
       rule: "{{ .Labels.rulename }}",
     });
     lines.push(
-      `{{ define "qd.summary.${lang}" }}{{ if or ${datasource} }}${unavailable}{{ else }}{{ .Annotations.summary_${lang} }}{{ end }}{{ end }}`,
+      `{{ define "qd.summary.${lang}" }}{{ if or ${datasource} }}${unavailable}{{ else if .Annotations.summary_${lang} }}{{ .Annotations.summary_${lang} }}{{ else if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ .Labels.alertname }}{{ end }}{{ end }}`,
       `{{ define "qd.state.${lang}" }}{{ if eq .Status "firing" }}${t(lang, "stateFiring")}{{ else }}${t(lang, "stateResolved")}{{ end }}{{ end }}`,
     );
   }
   const summaries = LANGUAGES.map((l) => `{{ template "qd.summary.${l}" . }}`).join(" / ");
+  // When it began, or ended once resolved, in the platform's time zone:
+  // the entrypoint replaces ${ZONE} with the agent's QD_TIMEZONE.
+  lines.push(
+    `{{ define "qd.time" }}{{ if eq .Status "resolved" }}{{ .EndsAt | tz "${ZONE}" | date "2006-01-02 15:04 MST" }}{{ else }}{{ .StartsAt | tz "${ZONE}" | date "2006-01-02 15:04 MST" }}{{ end }}{{ end }}`,
+  );
   lines.push(
     `{{ define "qd.machine" }}{{ if .CommonLabels.vm }}{{ .CommonLabels.vm }}{{ else }}${both("noMachine")}{{ end }}{{ end }}`,
     `{{ define "qd.subject" }}[{{ if eq .Status "firing" }}${both("firing")}{{ else }}${both("resolved")}{{ end }}] {{ template "qd.machine" . }}: {{ with index .Alerts 0 }}${summaries}{{ end }}{{ end }}`,
     `{{ define "qd.body" }}${LANGUAGES.map(
       (l) =>
-        `${t(l, "language")}:\n{{ range .Alerts }}- {{ template "qd.summary.${l}" . }} ({{ template "qd.state.${l}" . }})\n{{ end }}`,
+        `${t(l, "language")}:\n{{ range .Alerts }}- {{ template "qd.summary.${l}" . }} ({{ template "qd.state.${l}" . }}, {{ template "qd.time" . }})\n{{ end }}`,
     ).join("\n")}{{ end }}`,
   );
   return {

@@ -25,27 +25,27 @@
     {
       "id": 1,
       "type": "text",
-      "title": "Cómo se encuentran las líneas",
+      "title": "Cómo se usa",
       "gridPos": {
-        "h": 4,
+        "h": 5,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "options": {
-        "content": "Escriba arriba el **identificador de una ejecución** (`run_id`) o **el de un trabajo** (`job_id`): todas las líneas que lo nombran, como texto, en cualquier servicio de cualquier máquina, en el rango de tiempo mostrado. Los servicios registran estos identificadores como campos; buscar su texto encuentra también líneas de otros servicios que los nombran, y una línea que nombre uno por otro motivo. Se dejan fuera las líneas del propio módulo de observabilidad (Grafana, Loki, Alloy): registran la búsqueda misma.",
+        "content": "Elija una ejecución en **Ejecuciones** (clic en su identificador) o escriba arriba su **Id de la ejecución**; **Dataset** y **Corte** acotan la lista (por ejemplo `asesores` y `2026-12-08`). Debajo, primero **por qué falló** (las líneas de fallo de quality, del runner y del corte, con el mensaje del motor), luego **todas las líneas de la ejecución en orden** en quality, el orquestador y el runner, y las **consultas de Trino** que lanzó (su id sirve para buscarla en Trino). Solo las líneas que nombran la ejecución en su campo `run`: sin el ruido de Traefik ni del propio módulo de observabilidad. **Id de la petición** (`request_id`) muestra las líneas de una petición en cualquier servicio.",
         "mode": "markdown"
       }
     },
     {
       "id": 2,
-      "type": "timeseries",
-      "title": "Líneas por servicio",
+      "type": "table",
+      "title": "Ejecuciones (de quality, en el rango mostrado; clic en el identificador para verla)",
       "gridPos": {
-        "h": 7,
+        "h": 9,
         "w": 24,
         "x": 0,
-        "y": 4
+        "y": 5
       },
       "datasource": {
         "type": "loki",
@@ -58,8 +58,329 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum by (service) (count_over_time({compose_project=~\".+\", service!~\"grafana|loki|alloy\"} |= `${run_id}` [$__auto]))",
-          "legendFormat": "{{service}}",
+          "expr": "sum by (time, run, kind, dataset, cut, outcome, error, cause) (count_over_time({compose_project=\"quality\"} |~ `\"msg\":\"(run done|run failed|bundle refused)` | json run=\"run\", kind=\"kind\", dataset=\"dataset\", cut=\"cut\", error=\"error\", cause=\"cause\", msg=\"msg\" | __error__=\"\" | dataset=~\"${dataset}.*\" | cut=~\"${cut}.*\" | label_format time=`{{ __timestamp__ | unixEpochMillis }}`, outcome=`{{ if eq .msg \"run done\" }}done{{ else }}failed{{ end }}` [$__range]))",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hora"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Resultado"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "done": {
+                        "index": 0,
+                        "text": "Terminada"
+                      },
+                      "failed": {
+                        "index": 1,
+                        "text": "Falló"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dataset"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Corte"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tipo"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ejecución"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ver esta ejecución",
+                    "url": "/d/${__dashboard.uid}?var-run=${__value.raw}&var-dataset=${dataset}&var-cut=${cut}&from=${__from}&to=${__to}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Hora",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "time",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "time",
+                "destinationType": "time"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "indexByName": {
+              "time": 0,
+              "outcome": 1,
+              "dataset": 2,
+              "cut": 3,
+              "kind": 4,
+              "run": 5,
+              "error": 6,
+              "cause": 7
+            },
+            "renameByName": {
+              "time": "Hora",
+              "outcome": "Resultado",
+              "dataset": "Dataset",
+              "cut": "Corte",
+              "kind": "Tipo",
+              "run": "Ejecución",
+              "error": "Error",
+              "cause": "Causa"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Por qué falló",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` |~ `\"msg\":\"(run failed|statement failed|run ended: failed|bundle refused|a (scheduled )?cut failed)` | json | line_format `{{ .container }} · {{ .msg }}{{ with .dataset }} · {{ . }}{{ end }}{{ with .cut }} {{ . }}{{ end }}{{ with .statement }} · {{ . }}{{ end }}{{ with .error }} · {{ . }}{{ end }}{{ with .cause }} · {{ . }}{{ end }}`",
+          "queryType": "range",
+          "maxLines": 1000,
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Ascending",
+        "wrapLogMessage": true,
+        "showLabels": false,
+        "prettifyLogMessage": false,
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 4,
+      "type": "logs",
+      "title": "Líneas de la ejecución, en orden",
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` | json | line_format `{{ .container }} · {{ .msg }}{{ with .kind }} · {{ . }}{{ end }}{{ with .attempt }} #{{ . }}{{ end }}{{ with .trino_query_id }} · {{ . }}{{ end }}{{ with .statement }} · {{ . }}{{ end }}{{ with .error }} · {{ . }}{{ end }}{{ with .cause }} · {{ . }}{{ end }}{{ with .request_id }} · {{ . }}{{ end }}`",
+          "queryType": "range",
+          "maxLines": 1000,
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Ascending",
+        "wrapLogMessage": true,
+        "showLabels": false,
+        "prettifyLogMessage": false,
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 5,
+      "type": "logs",
+      "title": "Consultas de Trino de la ejecución",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 33
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` |~ `\"trino_query_id\"|\"msg\":\"statement failed\"` | json | line_format `{{ with .trino_query_id }}{{ . }}{{ else }}✗ {{ .statement }} · {{ .error }}{{ end }}`",
+          "queryType": "range",
+          "maxLines": 1000,
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Ascending",
+        "wrapLogMessage": true,
+        "showLabels": false,
+        "prettifyLogMessage": false,
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Líneas por servicio",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 33
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (container) (count_over_time({vm=~\".+\", compose_project!=\"observability\"} |= `\"run\":\"${run}\"` [$__auto]))",
+          "legendFormat": "{{container}}",
           "queryType": "range",
           "refId": "A"
         }
@@ -95,14 +416,14 @@
       }
     },
     {
-      "id": 3,
+      "id": 7,
       "type": "logs",
-      "title": "Líneas de log que nombran el identificador",
+      "title": "Líneas de la petición (request_id)",
       "gridPos": {
-        "h": 16,
+        "h": 7,
         "w": 24,
         "x": 0,
-        "y": 11
+        "y": 41
       },
       "datasource": {
         "type": "loki",
@@ -115,15 +436,19 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{compose_project=~\".+\", service!~\"grafana|loki|alloy\"} |= `${run_id}`",
+          "expr": "{vm=~\".+\", compose_project!=\"observability\"} |= `\"request_id\":\"${request_id}\"`",
           "queryType": "range",
+          "maxLines": 1000,
           "refId": "A"
         }
       ],
       "options": {
         "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
+        "sortOrder": "Ascending",
+        "wrapLogMessage": true,
+        "showLabels": false,
+        "prettifyLogMessage": false,
+        "dedupStrategy": "none"
       }
     }
   ],
@@ -143,7 +468,43 @@
         },
         "hide": 0,
         "label": "Id de la ejecución",
-        "name": "run_id",
+        "name": "run",
+        "options": [],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0,
+        "label": "Dataset",
+        "name": "dataset",
+        "options": [],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0,
+        "label": "Corte",
+        "name": "cut",
+        "options": [],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0,
+        "label": "Id de la petición",
+        "name": "request_id",
         "options": [],
         "query": "",
         "type": "textbox"
@@ -155,7 +516,7 @@
     "to": "now"
   },
   "timepicker": {},
-  "timezone": "browser",
+  "timezone": "",
   "title": "Logs por ejecución",
   "uid": "qd-run-logs-es",
   "weekStart": ""
