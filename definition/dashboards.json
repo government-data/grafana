@@ -390,7 +390,7 @@
               "w": 300,
               "link": {
                 "title": "run-logs.open_run",
-                "url": "/d/${__dashboard.uid}?var-run=${__value.raw}&var-dataset=${dataset}&var-cut=${cut}&${__url_time_range}"
+                "url": "/d/${__dashboard.uid}?var-run=${__value.raw}&var-dataset=${dataset}&var-cut=${cut}&from=${__from}&to=${__to}"
               }
             },
             "error": {
