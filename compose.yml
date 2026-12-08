@@ -119,10 +119,12 @@ secrets:
 
 x-hardened: &hardened
   restart: unless-stopped
-  # Docker's `local` driver rotates (5 files of 20 MB); Alloy reads it over
-  # Docker's API as any other (sdk decision 0027, point 6).
+  # Docker's `local` driver keeps 2 files of 10 MB: only a buffer until
+  # Alloy, reading it over Docker's API as any other, ships the lines to
+  # Loki (sdk decision 0027, point 6).
   logging:
     driver: local
+    options: { max-size: "10m", max-file: "2" }
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
 
@@ -135,6 +137,7 @@ services:
     entrypoint: ["/etc/qd/prepare.sh"]
     logging:
       driver: local
+      options: { max-size: "10m", max-file: "2" }
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     security_opt: ["no-new-privileges:true"]
