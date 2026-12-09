@@ -625,6 +625,79 @@ groups:
           severity: "warning"
         isPaused: false
   - orgId: 1
+    name: "trino"
+    folder: "Government Data · Máquinas · Machines"
+    interval: "1m"
+    rules:
+      - uid: "qd-trino-heap-high"
+        title: "trino_heap_high"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "max by (vm, job) (min_over_time(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_used[5m])) / max by (vm, job) (JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0.9]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "10m"
+        annotations:
+          summary_es: "El heap de Trino ({{ $labels.job }}) en {{ $labels.vm }} sigue en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} de su máximo tras las recolecciones, más de 90 %, desde hace 10 minutos: sus consultas pueden fallar por memoria o pasar el tiempo en el recolector"
+          summary_en: "Trino's heap ({{ $labels.job }}) on {{ $labels.vm }} stays at {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} of its maximum after collections, more than 90 %, for 10 minutes: its queries may fail for memory or spend their time in the collector"
+        labels:
+          qd_alert: "trino_heap_high"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-trino-gc-high"
+        title: "trino_gc_high"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "sum by (vm, job) (rate(trino_jvm_gc_CollectionTime[5m])) / 1000"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0.2]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "10m"
+        annotations:
+          summary_es: "Trino ({{ $labels.job }}) en {{ $labels.vm }} pasa {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} de su tiempo en la recolección de basura, más de 20 %, desde hace 10 minutos: su heap se queda corto para la carga"
+          summary_en: "Trino ({{ $labels.job }}) on {{ $labels.vm }} spends {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} of its time in garbage collection, more than 20 %, for 10 minutes: its heap is short for the load"
+        labels:
+          qd_alert: "trino_gc_high"
+          severity: "warning"
+        isPaused: false
+  - orgId: 1
     name: "logs"
     folder: "Government Data · Máquinas · Machines"
     interval: "1m"

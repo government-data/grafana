@@ -17,6 +17,8 @@
       "queue_stuck": "La ejecución lista más antigua de {{engine}} {{line}} lleva esperando más de {{limit}}",
       "runner_paused": "El runner de {{vm}} dejó de tomar ejecuciones: {{reason}}",
       "missed_fires": "Se perdieron {{count}} disparos programados en los últimos 15 minutos",
+      "trino_heap_high": "El heap de Trino ({{role}}) en {{vm}} sigue en {{used}} de su máximo tras las recolecciones, más de {{limit}}, desde hace 10 minutos: sus consultas pueden fallar por memoria o pasar el tiempo en el recolector",
+      "trino_gc_high": "Trino ({{role}}) en {{vm}} pasa {{share}} de su tiempo en la recolección de basura, más de {{limit}}, desde hace 10 minutos: su heap se queda corto para la carga",
       "errors_logged": "{{container}} en {{vm}} registró {{count}} líneas de error en 5 minutos: búsquelas en Grafana, Explore, Loki",
       "cut_failed": "Falló el corte {{cut}} de {{dataset}}{{error}}{{cause}}. Vea el tablero «Logs por ejecución» en Grafana",
       "mail_failed": "No se enviaron correos a {{count}} destinatarios en 15 minutos (campaña {{campaign}}, motivo {{reason}}). Revise Configuración → Correo y las entregas de la campaña",
