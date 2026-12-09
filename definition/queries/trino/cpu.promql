@@ -1,0 +1,2 @@
+label_replace(sum(rate(JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_ProcessCpuTime{vm="$node",job=~"coordinator|worker"}[$__rate_interval])) / 1e9, "kind", "1-used", "", "")
+or label_replace(max(JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_AvailableProcessors{vm="$node",job=~"coordinator|worker"}), "kind", "2-available", "", "")

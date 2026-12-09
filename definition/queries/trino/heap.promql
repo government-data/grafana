@@ -1,0 +1,3 @@
+label_replace(max(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_used{vm="$node"}), "kind", "1-used", "", "")
+or label_replace(max(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_committed{vm="$node"}), "kind", "2-committed", "", "")
+or label_replace(max(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max{vm="$node"}), "kind", "3-max", "", "")

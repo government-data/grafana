@@ -40,8 +40,9 @@
 //                 "asc" a logs panel's oldest line first; since: its own
 //                 time range, the last `7d`, whatever the dashboard's;
 //                 points: a chart's most points (100 by default) }
-//   row           { type: "row", title, open, panels }: after every other
-//                 panel, holding its own
+//   row           { type: "row", title, open, panels, repeat }: after every
+//                 other panel, holding its own; repeat: a variable, the row
+//                 once for each of its values
 // Every string a person reads is a key of locales/<language>.json:
 // `folder` (or the dashboard's own folder key), `<slug>.title`, the panel
 // titles, `<title>.text` for a text panel, `variables.<name>`,
@@ -184,6 +185,9 @@ function placed(panels, ctx) {
         type: "row",
         title: ctx.t(p.title),
         gridPos: { ...positions[i], y: top },
+        // `repeat`: the row and its panels once for each value of the
+        // variable (its title may name it, `${node}`).
+        ...(p.repeat ? { repeat: p.repeat } : {}),
       };
       const inner = p.panels.map((q, j) => panel(q, ++id, { ...own[j], y: own[j].y + 1 }, ctx));
       top += 1 + Math.max(0, ...own.map((q) => q.y + q.h - top));

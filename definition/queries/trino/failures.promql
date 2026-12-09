@@ -1,0 +1,4 @@
+label_replace(sum(increase(trino_execution_name_QueryManager_UserErrorFailures{job="coordinator"}[$__rate_interval])), "kind", "1-user", "", "")
+or label_replace(sum(increase(trino_execution_name_QueryManager_InternalFailures{job="coordinator"}[$__rate_interval])), "kind", "2-internal", "", "")
+or label_replace(sum(increase(trino_execution_name_QueryManager_ExternalFailures{job="coordinator"}[$__rate_interval])), "kind", "3-external", "", "")
+or label_replace(sum(increase(trino_execution_name_QueryManager_InsufficientResourcesFailures{job="coordinator"}[$__rate_interval])), "kind", "4-resources", "", "")

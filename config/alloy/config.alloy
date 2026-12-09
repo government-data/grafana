@@ -223,14 +223,20 @@ discovery.relabel "labelled" {
     source_labels = ["__meta_docker_container_label_qd_metrics_auth"]
     target_label  = "__auth"
   }
+  // A target with a profile (qd.metrics.profile) is scraped by its own
+  // component below, never here.
+  rule {
+    source_labels = ["__meta_docker_container_label_qd_metrics_profile"]
+    target_label  = "__profile"
+  }
 }
 
 discovery.relabel "labelled_open" {
   targets = discovery.relabel.labelled.output
 
   rule {
-    source_labels = ["__auth"]
-    regex         = ""
+    source_labels = ["__auth", "__profile"]
+    regex         = ";"
     action        = "keep"
   }
 }
@@ -239,8 +245,8 @@ discovery.relabel "labelled_password" {
   targets = discovery.relabel.labelled.output
 
   rule {
-    source_labels = ["__auth"]
-    regex         = "metrics-password"
+    source_labels = ["__auth", "__profile"]
+    regex         = "metrics-password;"
     action        = "keep"
   }
 }
@@ -259,6 +265,207 @@ prometheus.scrape "labelled_open" {
     key_file    = "/run/qd-node/machine.pem"
     server_name = sys.env("QD_VM")
   }
+}
+
+// --- Trino's nodes (qd.metrics.profile=trino: engine-trino's coordinator,
+// query-trino's workers): Trino 484's own /metrics (OpenMetrics) on its
+// plain-HTTP port, never published, at the container's address on this
+// machine. It answers a management request over HTTP as Trino's read-only
+// management user (`qd-metrics`; the header names it where no fixed one is
+// set, as on a worker). Every node renders some 9 000 series of every bean
+// it has (more with each catalog): only the names below are asked for
+// (`name[]`, exact names), so the answer stays a few hundred lines. `job`
+// is the compose service (coordinator, worker), its role.
+discovery.relabel "trino" {
+  targets = discovery.relabel.labelled.output
+
+  rule {
+    source_labels = ["__profile"]
+    regex         = "trino"
+    action        = "keep"
+  }
+}
+
+prometheus.scrape "trino" {
+  targets         = discovery.relabel.trino.output
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 2000
+  label_limit     = 20
+  http_headers    = { "X-Trino-User" = ["qd-metrics"] }
+  forward_to      = [prometheus.relabel.trino.receiver]
+
+  params = {
+    "name[]" = array.concat(
+      // The JVM: heap, non-heap, the collectors (G1), the process's CPU
+      // (nanoseconds) and processors, threads.
+      [
+        "JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_used",
+        "JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_committed",
+        "JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max",
+        "JMX_java_lang_TYPE_Memory_ATTRIBUTE_NonHeapMemoryUsage_used",
+        "JMX_java_lang_NAME_G1_Young_Generation_TYPE_GarbageCollector_ATTRIBUTE_CollectionCount",
+        "JMX_java_lang_NAME_G1_Young_Generation_TYPE_GarbageCollector_ATTRIBUTE_CollectionTime",
+        "JMX_java_lang_NAME_G1_Old_Generation_TYPE_GarbageCollector_ATTRIBUTE_CollectionCount",
+        "JMX_java_lang_NAME_G1_Old_Generation_TYPE_GarbageCollector_ATTRIBUTE_CollectionTime",
+        "JMX_java_lang_NAME_G1_Concurrent_GC_TYPE_GarbageCollector_ATTRIBUTE_CollectionCount",
+        "JMX_java_lang_NAME_G1_Concurrent_GC_TYPE_GarbageCollector_ATTRIBUTE_CollectionTime",
+        "JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_ProcessCpuTime",
+        "JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_AvailableProcessors",
+        "JMX_java_lang_TYPE_Threading_ATTRIBUTE_ThreadCount",
+      ],
+      // Query memory: the node's general pool (its size is the heap less
+      // the headroom) and, on the coordinator, the cluster's.
+      [
+        "trino_memory_type_MemoryPool_name_general_MaxBytes",
+        "trino_memory_type_MemoryPool_name_general_ReservedBytes",
+        "trino_memory_type_MemoryPool_name_general_ReservedRevocableBytes",
+        "trino_memory_type_MemoryPool_name_general_FreeBytes",
+        "trino_memory_name_ClusterMemoryManager_ClusterMemoryBytes",
+        "trino_memory_name_ClusterMemoryManager_ClusterTotalMemoryReservation",
+        "trino_memory_name_ClusterMemoryManager_QueriesKilledDueToOutOfMemory",
+      ],
+      // Queries (the coordinator), tasks and splits (every node that works),
+      // the nodes the coordinator sees.
+      [
+        "trino_execution_name_QueryManager_RunningQueries",
+        "trino_execution_name_QueryManager_QueuedQueries",
+        "trino_execution_name_QueryManager_StartedQueries",
+        "trino_execution_name_QueryManager_CompletedQueries",
+        "trino_execution_name_QueryManager_FailedQueries",
+        "trino_execution_name_QueryManager_UserErrorFailures",
+        "trino_execution_name_QueryManager_InternalFailures",
+        "trino_execution_name_QueryManager_ExternalFailures",
+        "trino_execution_name_QueryManager_InsufficientResourcesFailures",
+        "trino_execution_name_QueryManager_CanceledQueries",
+        "trino_execution_name_SqlTaskManager_ActiveTasksCount",
+        "trino_execution_name_SqlTaskManager_CreatedTasks",
+        "trino_execution_name_SqlTaskManager_FailedTasks",
+        "trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_Tasks",
+        "trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_TotalRunningSplits",
+        "trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_TotalRunningLeafSplits",
+        "trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_TotalPendingLeafSplits",
+        "trino_node_name_CoordinatorNodeManager_ActiveNodeCount",
+        "trino_node_name_CoordinatorNodeManager_ActiveWorkerCount",
+      ],
+    ),
+  }
+}
+
+// engine-trino's resource groups (its resource-groups.json, each with
+// jmxExport), present once a query has selected one: running and queued
+// queries, memory, and their limits. Asked apart: Trino refuses a request
+// line past 8 KB (431), and only a coordinator has them.
+prometheus.scrape "trino_groups" {
+  targets         = discovery.relabel.trino.output
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 500
+  label_limit     = 20
+  http_headers    = { "X-Trino-User" = ["qd-metrics"] }
+  forward_to      = [prometheus.relabel.trino_groups.receiver]
+
+  params = {
+    "name[]" = [
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_SoftMemoryLimitBytes",
+    ],
+  }
+}
+
+// The groups' scrape's own up and scrape_* series would repeat the first
+// one's (same job, instance and vm): left out.
+prometheus.relabel "trino_groups" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "up|scrape_.+"
+    action        = "drop"
+  }
+  forward_to = [prometheus.relabel.trino.receiver]
+}
+
+prometheus.relabel "trino" {
+  // A collector's name (G1_Young_Generation) as the label `gc`:
+  // trino_jvm_gc_CollectionCount and trino_jvm_gc_CollectionTime (ms).
+  rule {
+    source_labels = ["__name__"]
+    regex         = "JMX_java_lang_NAME_(.+)_TYPE_GarbageCollector_ATTRIBUTE_(CollectionCount|CollectionTime)"
+    target_label  = "gc"
+    replacement   = "$1"
+  }
+  rule {
+    source_labels = ["__name__"]
+    regex         = "JMX_java_lang_NAME_.+_TYPE_GarbageCollector_ATTRIBUTE_(CollectionCount|CollectionTime)"
+    target_label  = "__name__"
+    replacement   = "trino_jvm_gc_$1"
+  }
+  // A resource group's path (global_rules) as the label `resource_group`:
+  // trino_resource_group_RunningQueries and the others.
+  rule {
+    source_labels = ["__name__"]
+    regex         = "trino_execution_resourcegroups_type_InternalResourceGroup_name_(.+)_(RunningQueries|QueuedQueries|MemoryUsageBytes|HardConcurrencyLimit|SoftMemoryLimitBytes)"
+    target_label  = "resource_group"
+    replacement   = "$1"
+  }
+  rule {
+    source_labels = ["__name__"]
+    regex         = "trino_execution_resourcegroups_type_InternalResourceGroup_name_.+_(RunningQueries|QueuedQueries|MemoryUsageBytes|HardConcurrencyLimit|SoftMemoryLimitBytes)"
+    target_label  = "__name__"
+    replacement   = "trino_resource_group_$1"
+  }
+  rule {
+    regex  = "__name__|job|instance|gc|resource_group"
+    action = "labelkeep"
+  }
+  forward_to = [prometheus.remote_write.master.receiver]
 }
 
 // --- The host's node agent (core decision 0102): on a joined machine qd-node
