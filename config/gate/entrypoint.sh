@@ -4,11 +4,15 @@
 # machine certificate (QD_MACHINE_DIR: ca.crt, machine.pem, the certificate
 # then the key).
 #
-# It waits for those files, copies gate.yml (this folder, mounted from the
-# package) into a tmpfs that Traefik's file provider watches, and starts
-# Traefik with three entry points:
+# It waits for those files, copies gate.yml and grafana.yml (this folder,
+# mounted from the package) into a tmpfs that Traefik's file provider
+# watches, and starts Traefik with four entry points:
 #   mimir       :8443, mimir.<internal>, passed through by the core
 #   loki        :8444, loki.<internal>, the same way
+#   grafana     :3000, plain HTTP on the edge network: the core's route to
+#               /grafana (module.yaml), passed to Grafana (grafana.yml).
+#               Forwarded headers are taken as the core's Traefik wrote
+#               them, as Grafana took them before the gate was in front.
 #   mimircheck  127.0.0.1:9447, the gate's own loopback, never published:
 #               the check `mimir-app-only` asks (gate.yml). Forwarded
 #               headers are trusted there alone, so the certificate header
@@ -20,6 +24,7 @@
 set -eu
 SRC=${QD_GATE_SOURCE:-/run/qd-node}
 FROM=${QD_GATE_CONFIG:-/etc/qd/gate/gate.yml}
+GRAFANA_FROM=${QD_GATE_GRAFANA:-/etc/qd/gate/grafana.yml}
 DYN=${QD_GATE_DYNAMIC:-/run/qd-gate}
 EVERY=${QD_GATE_CHECK_EVERY:-30}
 WAIT=${QD_GATE_WAIT:-300}
@@ -57,12 +62,15 @@ until present; do
   waited=$((waited + 2))
 done
 mkdir -p "$DYN"
+cp "$GRAFANA_FROM" "$DYN/.grafana.yml.new"
+mv -f "$DYN/.grafana.yml.new" "$DYN/grafana.yml"
 write
 (watch "$(fingerprint)" &)
 
 exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
   --entrypoints.mimir.address=:8443 \
   --entrypoints.loki.address=:8444 \
+  --entrypoints.grafana.address=:3000 --entrypoints.grafana.forwardedHeaders.insecure=true \
   --entrypoints.mimircheck.address=127.0.0.1:9447 \
   --entrypoints.mimircheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
   --ping=true --ping.manualRouting=true \

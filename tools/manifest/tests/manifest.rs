@@ -23,7 +23,7 @@ fn grafana_is_routed_at_grafana_and_signs_people_in() {
     let route = m.route.clone().unwrap();
     assert_eq!(
         (route.path.as_str(), route.service.as_str(), route.port),
-        ("/grafana", "grafana", 3000)
+        ("/grafana", "gate", 3000)
     );
     assert_eq!(m.auth, Some(module_manifest::Auth::Oidc));
     let menu = m.menu.clone().unwrap();

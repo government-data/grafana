@@ -11,20 +11,24 @@
 //   node sign-in-burst.mjs ISSUER_PORT GRAFANA_BASE WAVES...
 //
 // ISSUER_PORT: where the stand-in listens. GRAFANA_BASE: Grafana's origin as
-// this process reaches it (http://grafana:3000). Each WAVE is
-// `PEOPLE:TIMES:PREFIX`: PEOPLE people named PREFIX-1… each signing in
-// TIMES times at the same moment, all of the wave together. Exits non-zero
-// when a sign-in of a wave with TIMES 1 fails. One person's sign-ins at the
-// same moment (TIMES above 1) race in Grafana itself (the first sign-in
-// creates the user and adds it to the organization; a sign-in at the same
-// moment fails "user is already added to organization" or "user not
-// found", and its single-use code cannot be retried): those failures are
-// counted and shown, not failed on; a wave of the same people with TIMES 1
-// after it shows each of them signs in.
+// this process reaches it, the gate's (http://gate:3000) or Grafana's own
+// (http://grafana:3000). Each WAVE is `PEOPLE:TIMES:PREFIX`: PEOPLE people
+// named PREFIX-1… each signing in TIMES times at the same moment, all of the
+// wave together. One person's first sign-ins at the same moment (TIMES above
+// 1) race in Grafana itself (the first creates the user and adds it to the
+// organization; one at the same moment fails "user is already added to
+// organization" or "user not found"); the gate sends such a browser through
+// the sign-in once more (config/gate/grafana.yml). Exits non-zero when a
+// sign-in of a wave with TIMES 1 fails, and with STRICT=1 when any fails.
+// SHOW_WHO=1 names the (invented) person of each failure.
+// People named `norole…` have no Grafana role: their sign-in must end
+// refused, on Grafana's sign-in page, after the gate's two more trips.
 import { createServer } from "node:http";
 import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 
 const [port, grafana, ...waves] = process.argv.slice(2);
+// STRICT=1: a failure of any wave fails, one person's sign-ins at once too.
+const strict = process.env.STRICT === "1";
 const issuer = `http://issuer:${port}/api`;
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "k1", use: "sig", alg: "RS256" };
@@ -37,7 +41,7 @@ function jwt(claims) {
 }
 const person = (who, aud, nonce) => ({
   iss: issuer, sub: `person-${who}`, aud, email: `${who}@example.test`, name: who,
-  email_verified: true, grafana_role: ["Viewer"], iat: Math.floor(Date.now() / 1000),
+  email_verified: true, grafana_role: who.startsWith("norole") ? [] : ["Viewer"], iat: Math.floor(Date.now() / 1000),
   exp: Math.floor(Date.now() / 1000) + 3600, ...(nonce ? { nonce } : {}),
 });
 const json = (res, body, status = 200) => {
@@ -102,24 +106,57 @@ async function get(jar, url) {
   return res;
 }
 
-// One sign-in of `who`: its time (callback and /api/user) and outcome.
+// One sign-in of `who`, followed as a browser would from Grafana's
+// /login/generic_oauth: the provider's authorize (answered here), Grafana's
+// callback and whatever it or the gate (config/gate/grafana.yml: a redirect,
+// or a page whose Refresh header moves on after a pause) sends the browser
+// to next under /grafana/login, until it leaves the sign-in (the page it
+// lands on, as a browser, may send it back to Grafana's sign-in); then
+// /api/user. Its time runs from the first callback to /api/user's answer;
+// `trips` counts the trips through authorize (2: the gate sent it again).
+const authorizePath = new URL(`${issuer}/oauth/authorize`).pathname;
 async function signIn(who) {
   const jar = new Map();
+  let trips = 0;
+  let t0 = 0;
+  let next = "/grafana/login/generic_oauth";
   try {
-    const start = await get(jar, `${grafana}/grafana/login/generic_oauth`);
-    const authorize = new URL(start.headers.get("location"));
-    authorize.searchParams.set("login_hint", who);
-    const local = `http://127.0.0.1:${port}${authorize.pathname.replace(/^.*\/api\//, "/api/")}${authorize.search}`;
-    const back = new URL((await fetch(local, { redirect: "manual" })).headers.get("location"));
-    const t0 = performance.now();
-    const cb = await get(jar, `${grafana}${back.pathname}${back.search}`);
-    const where = cb.headers.get("location") ?? "";
+    for (let hop = 0; hop < 30; hop++) {
+      const at = new URL(next, "http://grafana");
+      if (at.pathname === authorizePath) {
+        trips++;
+        at.searchParams.set("login_hint", who);
+        const local = `http://127.0.0.1:${port}${at.pathname}${at.search}`;
+        next = (await fetch(local, { redirect: "manual" })).headers.get("location");
+        if (!t0) t0 = performance.now();
+        continue;
+      }
+      const landing = !at.pathname.startsWith("/grafana/login");
+      const res = await get(jar, `${grafana}${at.pathname}${at.search}`);
+      // Out of the sign-in: done, unless the page sends the browser back to
+      // it (Grafana did not take the session: its auto_login signs in again).
+      if (landing && !/\/grafana\/login/.test(res.headers.get("location") ?? "")) break;
+      // The gate's pause before another trip: `Refresh: N; url=…`.
+      const refresh = /^(\d+);\s*url=(.+)$/i.exec(res.headers.get("refresh") ?? "");
+      if (res.status === 200 && refresh) {
+        await new Promise((ok) => setTimeout(ok, Number(refresh[1]) * 1000));
+        next = refresh[2];
+        continue;
+      }
+      const location = res.headers.get("location");
+      if (res.status < 300 || res.status >= 400 || !location) break;
+      next = location;
+    }
     const user = await get(jar, `${grafana}/grafana/api/user`);
-    const ms = performance.now() - t0;
-    const ok = cb.status === 302 && !where.endsWith("/login") && user.status === 200;
-    return { ms, ok, why: ok ? "" : `callback ${cb.status} ${where.replace(/^https?:\/\/[^/]+/, "")}, api/user ${user.status}` };
+    const ms = performance.now() - (t0 || performance.now());
+    const where = new URL(next, "http://grafana").pathname;
+    // A person named norole… has no Grafana role, which Grafana refuses:
+    // through the gate, three trips and Grafana's error page.
+    const refused = user.status === 401 && where === "/grafana/login";
+    const ok = who.startsWith("norole") ? refused && (trips === 3 || !strict) : user.status === 200;
+    return { ms, ok, trips, why: ok ? "" : `${process.env.SHOW_WHO ? who + " " : ""}ended at ${where} after ${trips} trip(s), api/user ${user.status}` };
   } catch (e) {
-    return { ms: 0, ok: false, why: `error ${e.message}` };
+    return { ms: 0, ok: false, trips, why: `error ${e.message}` };
   }
 }
 
@@ -137,11 +174,14 @@ for (const wave of waves) {
   const wall = (performance.now() - t0) / 1000;
   const ms = got.filter((g) => g.ok).map((g) => g.ms).sort((a, b) => a - b);
   const bad = got.filter((g) => !g.ok);
-  if (Number(times) === 1) failed += bad.length;
+  if (strict || Number(times) === 1) failed += bad.length;
+  const tally = {};
+  for (const g of got) tally[g.trips] = (tally[g.trips] ?? 0) + 1;
+  const trips = Object.entries(tally).map(([n, k]) => `${k}×${n}`).join(" ");
   const why = {};
   for (const b of bad) why[b.why] = (why[b.why] ?? 0) + 1;
-  const note = Number(times) === 1 ? "" : " (same person at once: shown, not failed on)";
-  console.log(`wave ${wave}: ${got.length} sign-ins in ${wall.toFixed(1)} s, ${bad.length} failed${note}; ` +
+  const note = strict || Number(times) === 1 ? "" : " (same person at once: shown, not failed on)";
+  console.log(`wave ${wave}: ${got.length} sign-ins in ${wall.toFixed(1)} s, ${bad.length} failed${note}; trips through authorize ${trips}; ` +
     `callback+api/user p50 ${Math.round(pct(ms, 0.5))} ms, p95 ${Math.round(pct(ms, 0.95))} ms, ` +
     `max ${Math.round(ms[ms.length - 1] ?? 0)} ms`);
   for (const [k, n] of Object.entries(why)) console.log(`       ${n} × ${k}`);
