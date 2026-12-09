@@ -1,0 +1,81 @@
+# Grafana's front (finding 20 of the load test of 2026-12-09): the core's
+# Traefik routes /grafana to the gate's `grafana` entry point (:3000, plain
+# HTTP on the edge network, module.yaml's route), which passes everything
+# to Grafana on the module's network, with one exception.
+#
+# Grafana 13.2.5 races with itself on a person's first sign-in: when the
+# same person's sign-ins arrive at once, each finds no user, one creates it
+# and the others fail ("user not found" after "already exists", or its org
+# sync's "user is already added to organization": it reads the person's
+# organizations, finds none, and adds one another sign-in has just added).
+# Nothing in grafana.ini serializes them, and the failed sign-in's code
+# cannot be used again. Its callback sends the browser to /grafana/login
+# with an error cookie (`login_error`, 60 s), where Grafana shows the error
+# instead of signing in again. A later sign-in finds the user and its
+# organization and passes.
+#
+# So when a browser comes to /grafana/login with that cookie, the gate sends
+# it to /grafana/login/generic_oauth again instead (a new trip through the
+# core, silent with its session), at most twice in a minute, after a pause:
+# a blank page of Grafana's (config/grafana/sign-in-again.html) with a
+# `Refresh` header, 1 s the first time, 3 s the second. It counts the trips
+# in a cookie of its own (`qd_grafana_retry`, 1 then 2, 60 s); on the third
+# failure Grafana shows the error. The pause gives the first sign-in time to
+# end: under load a trip at once fails again (100 people signing in twice at
+# once, retried with no pause: 79 first trips lost, 12 people still out
+# after two more; tools/verify/sign_in_burst.sh). A person the core refuses
+# (no Grafana action) waits those 4 s and then sees Grafana's error;
+# `disableAutoLogin` (the emergency admin's page) is never redirected.
+#
+# Verified by tools/verify/sign_in_burst.sh.
+http:
+  routers:
+    grafana-sign-in-again:
+      entryPoints: [grafana]
+      rule: >-
+        Path(`/grafana/login`)
+        && HeaderRegexp(`Cookie`, `(^|;\s*)login_error=[^;]`)
+        && !HeaderRegexp(`Cookie`, `(^|;\s*)qd_grafana_retry=`)
+        && !QueryRegexp(`disableAutoLogin`, `.*`)
+      priority: 100
+      middlewares: [grafana-retry-1, grafana-sign-in-again]
+      service: grafana
+    grafana-sign-in-again-2:
+      entryPoints: [grafana]
+      rule: >-
+        Path(`/grafana/login`)
+        && HeaderRegexp(`Cookie`, `(^|;\s*)login_error=[^;]`)
+        && HeaderRegexp(`Cookie`, `(^|;\s*)qd_grafana_retry=1(;|$)`)
+        && !QueryRegexp(`disableAutoLogin`, `.*`)
+      priority: 100
+      middlewares: [grafana-retry-2, grafana-sign-in-again]
+      service: grafana
+    grafana:
+      entryPoints: [grafana]
+      rule: "PathPrefix(`/`)"
+      priority: 1
+      service: grafana
+
+  middlewares:
+    grafana-retry-1:
+      headers:
+        customResponseHeaders:
+          Set-Cookie: "qd_grafana_retry=1; Path=/grafana/; Max-Age=60; HttpOnly; Secure; SameSite=Lax"
+          Refresh: "1; url=/grafana/login/generic_oauth"
+          Cache-Control: "no-store"
+    grafana-retry-2:
+      headers:
+        customResponseHeaders:
+          Set-Cookie: "qd_grafana_retry=2; Path=/grafana/; Max-Age=60; HttpOnly; Secure; SameSite=Lax"
+          Refresh: "3; url=/grafana/login/generic_oauth"
+          Cache-Control: "no-store"
+    # compose.yml mounts it among Grafana's static files.
+    grafana-sign-in-again:
+      replacePath:
+        path: /grafana/public/qd/sign-in-again.html
+
+  services:
+    grafana:
+      loadBalancer:
+        servers:
+          - url: "http://grafana:3000"

@@ -24,10 +24,12 @@
 #                  sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
 # Their configuration is files of this package, bind mounted read-only.
 #
-# - `grafana` under /grafana, reached by the core's Traefik on the edge
-#   network as observability-grafana (module.yaml's route); it reads Loki
-#   and Mimir over plain HTTP on the module's own network, which nothing
-#   else joins (decision 0019, Open 6).
+# - `grafana` under /grafana: the core's Traefik reaches it through the gate
+#   (module.yaml's route, observability-gate:3000, config/gate/grafana.yml:
+#   a person's first sign-ins at once race in Grafana, and the gate sends
+#   the loser through the sign-in again); it reads Loki and Mimir over plain
+#   HTTP on the module's own network, which nothing else joins (decision
+#   0019, Open 6).
 # - `loki` and `mimir`, monolithic, keep their data in the lake's stores
 #   (QD_LAKE_STORE_LOGS, QD_LAKE_STORE_METRICS), reached through the lake's
 #   gate (QD_LAKE_GATE) with the module's copy of the master's machine
@@ -37,7 +39,8 @@
 # - `gate`, Traefik: every machine's push to mimir.<internal> and
 #   loki.<internal>, which the core's Traefik passes through
 #   (module.yaml's internal_hosts) to observability-gate:8443 and :8444;
-#   Mimir's reads for role `app` alone (config/gate/gate.yml).
+#   Mimir's reads for role `app` alone (config/gate/gate.yml); and
+#   Grafana's route on :3000 (config/gate/grafana.yml).
 # - `alloy` on every machine: host metrics, every compose container's logs,
 #   the metrics of containers labelled qd.metrics.port, and the OTLP pushes
 #   of the machine's containers (RustFS's) on host.docker.internal:4318,
@@ -204,6 +207,7 @@ services:
       - ./config/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
       - ./config/grafana/provisioning:/etc/qd/grafana/provisioning:ro
       - ./config/grafana/without-mail:/etc/qd/grafana/without-mail:ro
+      - ./config/grafana/sign-in-again.html:/usr/share/grafana/public/qd/sign-in-again.html:ro
       - ./config/grafana/dashboards:/var/lib/grafana-dashboards:ro
       - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
       - ${QD_MAIL_PASSWORD_FILE:-${GRAFANA_SMTP_PASSWORD_FILE:-/dev/null}}:/run/qd/smtp-password:ro

@@ -6,11 +6,13 @@ name: observability
 version: 0.1.0
 
 # Served at /grafana on the installation's web entry point: the agent writes
-# Traefik's route to the `grafana` service, reached on data-quality-edge as
-# observability-grafana (compose.yml).
+# Traefik's route to the `gate` service's `grafana` entry point, reached on
+# data-quality-edge as observability-gate:3000 (compose.yml), which passes
+# it to Grafana and sends a sign-in Grafana lost to a race through it again
+# (config/gate/grafana.yml).
 route:
   path: /grafana
-  service: grafana
+  service: gate
   port: 3000
 
 # Grafana signs people in itself, with the core's OIDC provider.
