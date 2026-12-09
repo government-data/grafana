@@ -13,8 +13,10 @@
 //            qd.metrics.scheme, default http; qd.metrics.auth=metrics-password
 //            for Grafana's basic auth), the host's qd-node on a joined
 //            machine (127.0.0.1:9465), and the OTLP pushes of the
-//            machine's containers (RustFS's: it has no Prometheus endpoint)
-//            to https://mimir.<master>/api/v1/push
+//            machine's containers (RustFS's: it has no Prometheus endpoint),
+//            and Trino's configured memory limits from its nodes' log lines
+//            (trino_limits_*, Trino exports none), to
+//            https://mimir.<master>/api/v1/push
 //
 // Both through the core's Traefik and the module's gate on 443, verified
 // against the installation's CA, the module's copy of this machine's
@@ -116,6 +118,50 @@ discovery.relabel "journal" {
 }
 
 loki.process "lines" {
+  // Trino's memory limits: engine-trino's and query-trino's entrypoints
+  // write the ones they configured (Trino exports none of them) as a JSON
+  // line with `qd_trino_limits`, at start and every 10 minutes. They become
+  // gauges on Alloy's own metrics (the `alloy` scrape below keeps them,
+  // `job` the Trino service), and the line goes no further: not in Loki.
+  // A node gone for 30 minutes leaves no gauge behind.
+  stage.match {
+    selector      = "{compose_project=~\"engine-trino|query-trino\"} |= \"qd_trino_limits\""
+    pipeline_name = "trino_limits"
+
+    stage.json {
+      expressions = { headroom = "headroom_bytes", node_cap = "node_cap_bytes", query_cap = "query_cap_bytes" }
+    }
+    stage.metrics {
+      metric.gauge {
+        name              = "query_max_memory_per_node_bytes"
+        prefix            = "trino_limits_"
+        description       = "Trino's query.max-memory-per-node, as its entrypoint configured it"
+        source            = "node_cap"
+        action            = "set"
+        max_idle_duration = "30m"
+      }
+      metric.gauge {
+        name              = "query_max_memory_bytes"
+        prefix            = "trino_limits_"
+        description       = "Trino's query.max-memory (the coordinator), as its entrypoint configured it"
+        source            = "query_cap"
+        action            = "set"
+        max_idle_duration = "30m"
+      }
+      metric.gauge {
+        name              = "heap_headroom_per_node_bytes"
+        prefix            = "trino_limits_"
+        description       = "Trino's memory.heap-headroom-per-node, as its entrypoint configured it"
+        source            = "headroom"
+        action            = "set"
+        max_idle_duration = "30m"
+      }
+    }
+    stage.drop {
+      expression          = ".*"
+      drop_counter_reason = "trino_limits"
+    }
+  }
   stage.static_labels {
     values = { vm = sys.env("QD_VM") }
   }
@@ -676,7 +722,7 @@ prometheus.scrape "alloy" {
 prometheus.relabel "alloy" {
   rule {
     source_labels = ["__name__"]
-    regex         = "up|process_cpu_seconds_total|process_resident_memory_bytes|prometheus_remote_storage_samples_failed_total"
+    regex         = "up|process_cpu_seconds_total|process_resident_memory_bytes|prometheus_remote_storage_samples_failed_total|trino_limits_.+"
     action        = "keep"
   }
   rule {
@@ -686,6 +732,18 @@ prometheus.relabel "alloy" {
   rule {
     target_label = "instance"
     replacement  = "alloy"
+  }
+  // Trino's memory limits (loki.process "lines") read as its own series:
+  // `job` the Trino service (coordinator, worker), `instance` its project.
+  rule {
+    source_labels = ["__name__", "service"]
+    regex         = "trino_limits_.+;(.+)"
+    target_label  = "job"
+  }
+  rule {
+    source_labels = ["__name__", "compose_project"]
+    regex         = "trino_limits_.+;(.+)"
+    target_label  = "instance"
   }
   rule {
     regex  = "__name__|job|instance|component_id|reason|remote_name|url"

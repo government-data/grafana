@@ -656,7 +656,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedBytes{vm=\"$node\"}), \"kind\", \"1-reserved\", \"\", \"\")\nor label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedRevocableBytes{vm=\"$node\"}), \"kind\", \"2-revocable\", \"\", \"\")\nor label_replace(max(trino_memory_type_MemoryPool_name_general_MaxBytes{vm=\"$node\"}), \"kind\", \"3-pool\", \"\", \"\")",
+          "expr": "label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedBytes{vm=\"$node\"}), \"kind\", \"1-reserved\", \"\", \"\")\nor label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedRevocableBytes{vm=\"$node\"}), \"kind\", \"2-revocable\", \"\", \"\")\nor label_replace(max(trino_limits_query_max_memory_per_node_bytes{vm=\"$node\"}), \"kind\", \"3-cap\", \"\", \"\")\nor label_replace(max(trino_memory_type_MemoryPool_name_general_MaxBytes{vm=\"$node\"}), \"kind\", \"4-pool\", \"\", \"\")",
           "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
@@ -704,7 +704,19 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "3-pool"
+              "options": "3-cap"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tope por consulta"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4-pool"
             },
             "properties": [
               {
@@ -727,7 +739,7 @@
           "sort": "desc"
         }
       },
-      "description": "Lo que reservan las consultas en el pool general del nodo (y la parte revocable, que Trino puede volcar a disco), frente al tamaño del pool: el heap menos memory.heap-headroom-per-node, el techo de todas las consultas en el nodo. El tope de una sola consulta en el nodo (query.max-memory-per-node) no está entre las métricas de Trino."
+      "description": "Lo que reservan las consultas en el pool general del nodo (y la parte revocable, que Trino puede volcar a disco), frente al tope de una sola consulta en el nodo (query.max-memory-per-node, como lo fijó el nodo al arrancar) y al tamaño del pool: el heap menos memory.heap-headroom-per-node, el techo de todas las consultas en el nodo. Una consulta que pasa su tope falla (EXCEEDED_LOCAL_MEMORY_LIMIT)."
     },
     {
       "id": 12,
