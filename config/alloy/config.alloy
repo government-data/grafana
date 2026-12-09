@@ -348,63 +348,88 @@ prometheus.scrape "trino" {
         "trino_node_name_CoordinatorNodeManager_ActiveNodeCount",
         "trino_node_name_CoordinatorNodeManager_ActiveWorkerCount",
       ],
-      // engine-trino's resource groups (its resource-groups.json, each with
-      // jmxExport), present once a query has selected one: running and
-      // queued queries, memory, and their limits.
-      [
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_SoftMemoryLimitBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_RunningQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_QueuedQueries",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_MemoryUsageBytes",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_HardConcurrencyLimit",
-        "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_SoftMemoryLimitBytes",
-      ],
     ),
   }
+}
+
+// engine-trino's resource groups (its resource-groups.json, each with
+// jmxExport), present once a query has selected one: running and queued
+// queries, memory, and their limits. Asked apart: Trino refuses a request
+// line past 8 KB (431), and only a coordinator has them.
+prometheus.scrape "trino_groups" {
+  targets         = discovery.relabel.trino.output
+  scrape_interval = "30s"
+  scrape_timeout  = "10s"
+  sample_limit    = 500
+  label_limit     = 20
+  http_headers    = { "X-Trino-User" = ["qd-metrics"] }
+  forward_to      = [prometheus.relabel.trino_groups.receiver]
+
+  params = {
+    "name[]" = [
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_rules_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_extract_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_source_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_sample_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_console_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_lookup_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_maintenance_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_bi_SoftMemoryLimitBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_RunningQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_QueuedQueries",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_MemoryUsageBytes",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_HardConcurrencyLimit",
+      "trino_execution_resourcegroups_type_InternalResourceGroup_name_global_admin_SoftMemoryLimitBytes",
+    ],
+  }
+}
+
+// The groups' scrape's own up and scrape_* series would repeat the first
+// one's (same job, instance and vm): left out.
+prometheus.relabel "trino_groups" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "up|scrape_.+"
+    action        = "drop"
+  }
+  forward_to = [prometheus.relabel.trino.receiver]
 }
 
 prometheus.relabel "trino" {
