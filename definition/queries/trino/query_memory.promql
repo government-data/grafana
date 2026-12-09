@@ -1,3 +1,4 @@
 label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedBytes{vm="$node"}), "kind", "1-reserved", "", "")
 or label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedRevocableBytes{vm="$node"}), "kind", "2-revocable", "", "")
-or label_replace(max(trino_memory_type_MemoryPool_name_general_MaxBytes{vm="$node"}), "kind", "3-pool", "", "")
+or label_replace(max(trino_limits_query_max_memory_per_node_bytes{vm="$node"}), "kind", "3-cap", "", "")
+or label_replace(max(trino_memory_type_MemoryPool_name_general_MaxBytes{vm="$node"}), "kind", "4-pool", "", "")

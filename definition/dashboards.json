@@ -534,7 +534,10 @@
                 "2-revocable": {
                   "label": "trino.series.revocable"
                 },
-                "3-pool": {
+                "3-cap": {
+                  "label": "trino.series.node_cap"
+                },
+                "4-pool": {
                   "label": "trino.series.pool"
                 }
               },
