@@ -1,0 +1,2 @@
+label_replace(sum(trino_execution_name_QueryManager_RunningQueries{job="coordinator"}), "kind", "1-running", "", "")
+or label_replace(sum(trino_execution_name_QueryManager_QueuedQueries{job="coordinator"}), "kind", "2-queued", "", "")

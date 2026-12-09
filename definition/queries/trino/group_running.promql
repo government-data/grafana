@@ -1,0 +1,1 @@
+sum by (resource_group) (trino_resource_group_RunningQueries{job="coordinator",resource_group!="global"})

@@ -1,0 +1,1010 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Generado desde definition/ con tools/grafana/dashboards.mjs: no se edita aquí ni en Grafana.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Clúster",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Consultas",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(sum(trino_execution_name_QueryManager_RunningQueries{job=\"coordinator\"}), \"kind\", \"1-running\", \"\", \"\")\nor label_replace(sum(trino_execution_name_QueryManager_QueuedQueries{job=\"coordinator\"}), \"kind\", \"2-queued\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-running"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "En ejecución"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-queued"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "En cola"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Consultas en ejecución y en cola en el coordinador (engine-trino), de todos los grupos de recursos."
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Consultas fallidas por causa",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(sum(increase(trino_execution_name_QueryManager_UserErrorFailures{job=\"coordinator\"}[$__rate_interval])), \"kind\", \"1-user\", \"\", \"\")\nor label_replace(sum(increase(trino_execution_name_QueryManager_InternalFailures{job=\"coordinator\"}[$__rate_interval])), \"kind\", \"2-internal\", \"\", \"\")\nor label_replace(sum(increase(trino_execution_name_QueryManager_ExternalFailures{job=\"coordinator\"}[$__rate_interval])), \"kind\", \"3-external\", \"\", \"\")\nor label_replace(sum(increase(trino_execution_name_QueryManager_InsufficientResourcesFailures{job=\"coordinator\"}[$__rate_interval])), \"kind\", \"4-resources\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-user"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Del usuario"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-internal"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Internas"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3-external"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Externas"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4-resources"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sin recursos"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Consultas que fallaron en cada intervalo: del usuario (SQL, permisos), internas de Trino, externas (una fuente, el lago) y por falta de recursos (memoria). El detalle de cada una está en los registros."
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Memoria de consultas del clúster",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(sum(trino_memory_name_ClusterMemoryManager_ClusterTotalMemoryReservation{job=\"coordinator\"}), \"kind\", \"1-reserved\", \"\", \"\")\nor label_replace(sum(trino_memory_name_ClusterMemoryManager_ClusterMemoryBytes{job=\"coordinator\"}), \"kind\", \"2-total\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-reserved"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Reservada"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-total"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Pools de los nodos"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "La memoria que reservan las consultas en todos los nodos, frente a la suma de los pools de memoria de los nodos (cada pool es el heap menos el margen, memory.heap-headroom-per-node)."
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "En ejecución por grupo de recursos",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "sum by (resource_group) (trino_resource_group_RunningQueries{job=\"coordinator\",resource_group!=\"global\"})",
+          "legendFormat": "{{resource_group}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Los grupos de recursos de engine-trino (resource-groups.json): rules, extract, source, sample, console, lookup, maintenance, bi y admin, bajo global. Un grupo aparece cuando una consulta lo usa por primera vez desde que arrancó el coordinador."
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "En cola por grupo de recursos",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "sum by (resource_group) (trino_resource_group_QueuedQueries{job=\"coordinator\",resource_group!=\"global\"})",
+          "legendFormat": "{{resource_group}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Los grupos de recursos de engine-trino (resource-groups.json): rules, extract, source, sample, console, lookup, maintenance, bi y admin, bajo global. Un grupo aparece cuando una consulta lo usa por primera vez desde que arrancó el coordinador."
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Memoria por grupo de recursos",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "sum by (resource_group) (trino_resource_group_MemoryUsageBytes{job=\"coordinator\",resource_group!=\"global\"})",
+          "legendFormat": "{{resource_group}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Los grupos de recursos de engine-trino (resource-groups.json): rules, extract, source, sample, console, lookup, maintenance, bi y admin, bajo global. Un grupo aparece cuando una consulta lo usa por primera vez desde que arrancó el coordinador."
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Nodo ${node}",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "repeat": "node",
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Procesadores",
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 0,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "max by (job) (JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_AvailableProcessors{vm=\"$node\"})",
+          "legendFormat": "{{job}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "description": "El papel del nodo (coordinator: engine-trino en el maestro; worker: query-trino) y los procesadores que la JVM ve en su contenedor."
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Heap de la JVM",
+      "gridPos": {
+        "h": 8,
+        "w": 10,
+        "x": 4,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(max(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_used{vm=\"$node\"}), \"kind\", \"1-used\", \"\", \"\")\nor label_replace(max(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_committed{vm=\"$node\"}), \"kind\", \"2-committed\", \"\", \"\")\nor label_replace(max(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max{vm=\"$node\"}), \"kind\", \"3-max\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-used"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Usado"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-committed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Reservado por la JVM"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3-max"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Máximo"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "El heap usado, el reservado por la JVM (committed) y su máximo (-Xmx, según el tier y la memoria de la máquina). El usado sube y baja con cada recolección: lo que cuenta es el valor tras ellas."
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Memoria de consultas del nodo",
+      "gridPos": {
+        "h": 8,
+        "w": 10,
+        "x": 14,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedBytes{vm=\"$node\"}), \"kind\", \"1-reserved\", \"\", \"\")\nor label_replace(max(trino_memory_type_MemoryPool_name_general_ReservedRevocableBytes{vm=\"$node\"}), \"kind\", \"2-revocable\", \"\", \"\")\nor label_replace(max(trino_memory_type_MemoryPool_name_general_MaxBytes{vm=\"$node\"}), \"kind\", \"3-pool\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-reserved"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Reservada"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-revocable"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Revocable"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3-pool"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tamaño del pool"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Lo que reservan las consultas en el pool general del nodo (y la parte revocable, que Trino puede volcar a disco), frente al tamaño del pool: el heap menos memory.heap-headroom-per-node, el techo de todas las consultas en el nodo. El tope de una sola consulta en el nodo (query.max-memory-per-node) no está entre las métricas de Trino."
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "CPU del proceso",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 26
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(sum(rate(JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_ProcessCpuTime{vm=\"$node\",job=~\"coordinator|worker\"}[$__rate_interval])) / 1e9, \"kind\", \"1-used\", \"\", \"\")\nor label_replace(max(JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_AvailableProcessors{vm=\"$node\",job=~\"coordinator|worker\"}), \"kind\", \"2-available\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short",
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-used"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Núcleos usados"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-available"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Procesadores"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Núcleos que usa el proceso de Trino (su tiempo de CPU por segundo) frente a los procesadores disponibles en su contenedor."
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Tiempo en recolección de basura",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 26
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "sum by (gc) (rate(trino_jvm_gc_CollectionTime{vm=\"$node\"}[$__rate_interval])) / 1000",
+          "legendFormat": "{{gc}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "percentunit",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Fracción del tiempo que pasa cada recolector de G1 (joven, viejo, concurrente); el viejo y largas pausas del joven indican un heap justo."
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Tareas y splits",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 26
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(max(trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_TotalRunningSplits{vm=\"$node\"}), \"kind\", \"1-running\", \"\", \"\")\nor label_replace(max(trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_TotalPendingLeafSplits{vm=\"$node\"}), \"kind\", \"2-pending\", \"\", \"\")\nor label_replace(max(trino_execution_name_SqlTaskManager_ActiveTasksCount{vm=\"$node\"}), \"kind\", \"3-tasks\", \"\", \"\")",
+          "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "maxDataPoints": 100,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "always",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1-running"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Splits en ejecución"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2-pending"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Splits en espera"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3-tasks"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tareas activas"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Splits en ejecución, splits hoja en espera y tareas activas en el nodo: el trabajo que el nodo tiene entre manos."
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 42,
+  "tags": [
+    "quality-data",
+    "trino"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mimir"
+        },
+        "definition": "label_values(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max, vm)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Nodo",
+        "multi": true,
+        "name": "node",
+        "options": [],
+        "query": "label_values(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max, vm)",
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Trino",
+  "uid": "qd-trino-es",
+  "weekStart": ""
+}

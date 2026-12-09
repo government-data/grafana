@@ -44,6 +44,13 @@
       "multi": true,
       "repeat": true,
       "hide": true
+    },
+    "node": {
+      "kind": "query",
+      "datasource": "mimir",
+      "query": "label_values(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max, vm)",
+      "multi": true,
+      "repeat": true
     }
   },
   "dashboards": [
@@ -328,6 +335,272 @@
               "w": 24,
               "h": 8,
               "labels": "{vm=\"$vm\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "trino",
+      "folder": "folder",
+      "tags": [
+        "quality-data",
+        "trino"
+      ],
+      "time": "now-1h",
+      "variables": [
+        "node"
+      ],
+      "panels": [
+        {
+          "type": "row",
+          "title": "trino.row_cluster",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.queries",
+              "w": 8,
+              "h": 8,
+              "promql": "queries.promql",
+              "unit": "short",
+              "legend": "{{kind}}",
+              "series": {
+                "1-running": {
+                  "label": "trino.series.running"
+                },
+                "2-queued": {
+                  "label": "trino.series.queued"
+                }
+              },
+              "description": [
+                "trino.queries_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "bars",
+              "title": "trino.failures",
+              "w": 8,
+              "h": 8,
+              "promql": "failures.promql",
+              "unit": "short",
+              "legend": "{{kind}}",
+              "series": {
+                "1-user": {
+                  "label": "trino.series.user"
+                },
+                "2-internal": {
+                  "label": "trino.series.internal"
+                },
+                "3-external": {
+                  "label": "trino.series.external"
+                },
+                "4-resources": {
+                  "label": "trino.series.resources"
+                }
+              },
+              "description": [
+                "trino.failures_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.cluster_memory",
+              "w": 8,
+              "h": 8,
+              "promql": "cluster_memory.promql",
+              "unit": "bytes",
+              "legend": "{{kind}}",
+              "decimals": 1,
+              "series": {
+                "1-reserved": {
+                  "label": "trino.series.reserved"
+                },
+                "2-total": {
+                  "label": "trino.series.cluster_total"
+                }
+              },
+              "description": [
+                "trino.cluster_memory_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.group_running",
+              "w": 8,
+              "h": 8,
+              "promql": "group_running.promql",
+              "unit": "short",
+              "legend": "{{resource_group}}",
+              "description": [
+                "trino.groups_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.group_queued",
+              "w": 8,
+              "h": 8,
+              "promql": "group_queued.promql",
+              "unit": "short",
+              "legend": "{{resource_group}}",
+              "description": [
+                "trino.groups_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.group_memory",
+              "w": 8,
+              "h": 8,
+              "promql": "group_memory.promql",
+              "unit": "bytes",
+              "legend": "{{resource_group}}",
+              "decimals": 1,
+              "description": [
+                "trino.groups_note"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "trino.row_node",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "repeat": "node",
+          "panels": [
+            {
+              "type": "stat",
+              "title": "trino.processors",
+              "w": 4,
+              "h": 8,
+              "promql": "processors.promql",
+              "unit": "short",
+              "color": "blue",
+              "legend": "{{job}}",
+              "description": [
+                "trino.processors_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.heap",
+              "w": 10,
+              "h": 8,
+              "promql": "heap.promql",
+              "unit": "bytes",
+              "legend": "{{kind}}",
+              "decimals": 1,
+              "series": {
+                "1-used": {
+                  "label": "trino.series.used"
+                },
+                "2-committed": {
+                  "label": "trino.series.committed"
+                },
+                "3-max": {
+                  "label": "trino.series.max"
+                }
+              },
+              "description": [
+                "trino.heap_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.query_memory",
+              "w": 10,
+              "h": 8,
+              "promql": "query_memory.promql",
+              "unit": "bytes",
+              "legend": "{{kind}}",
+              "decimals": 1,
+              "series": {
+                "1-reserved": {
+                  "label": "trino.series.reserved"
+                },
+                "2-revocable": {
+                  "label": "trino.series.revocable"
+                },
+                "3-pool": {
+                  "label": "trino.series.pool"
+                }
+              },
+              "description": [
+                "trino.query_memory_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.cpu",
+              "w": 8,
+              "h": 8,
+              "promql": "cpu.promql",
+              "unit": "short",
+              "legend": "{{kind}}",
+              "decimals": 2,
+              "series": {
+                "1-used": {
+                  "label": "trino.series.cpu_used"
+                },
+                "2-available": {
+                  "label": "trino.series.cpu_available"
+                }
+              },
+              "description": [
+                "trino.cpu_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.gc",
+              "w": 8,
+              "h": 8,
+              "promql": "gc.promql",
+              "unit": "percentunit",
+              "legend": "{{gc}}",
+              "decimals": 1,
+              "description": [
+                "trino.gc_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "trino.splits",
+              "w": 8,
+              "h": 8,
+              "promql": "splits.promql",
+              "unit": "short",
+              "legend": "{{kind}}",
+              "series": {
+                "1-running": {
+                  "label": "trino.series.splits_running"
+                },
+                "2-pending": {
+                  "label": "trino.series.splits_pending"
+                },
+                "3-tasks": {
+                  "label": "trino.series.tasks"
+                }
+              },
+              "description": [
+                "trino.splits_note"
+              ]
             }
           ]
         }
