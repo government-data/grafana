@@ -1,7 +1,7 @@
 #!/bin/bash
 # Verifies the module's gate (decision 0019, point 6, the user's ruling (c)
 # of 2026-11-30): config/gate/entrypoint.sh and gate.yml as compose.yml
-# runs them (Traefik v3.6.25 by digest, uid 10001), in front of a throwaway
+# runs them (Traefik v3.7.13 by digest, uid 10001), in front of a throwaway
 # Mimir 3.2.4 and Loki 3.7.9 on plain HTTP, with a throwaway CA whose
 # certificates have the installation CA's shape (O=qd, OU=<role>,
 # CN=<name>). It shows:
@@ -23,7 +23,7 @@ export LC_ALL=C
 P=qs-verify-gate
 NET=$P-net
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-GATE_IMAGE=traefik:v3.6.25@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+GATE_IMAGE=traefik:v3.7.13@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0
 MIMIR_IMAGE=grafana/mimir:3.2.4@sha256:e4ff85d922c7c0a5131576d2659a1b98b3abfd73c92448dccf8ad3a6049a7ed8
 LOKI_IMAGE=grafana/loki:3.7.9@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
 CURL_IMAGE=curlimages/curl:8.11.1

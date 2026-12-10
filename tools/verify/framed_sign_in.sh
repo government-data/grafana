@@ -6,7 +6,7 @@
 #
 # Runs Grafana 13.2.5 with config/grafana/grafana.ini as compose.yml mounts
 # it (no provisioning: nothing here needs Loki or Mimir), behind a Traefik
-# v3.6.25 stand-in of the core's route (`PathPrefix(/grafana/)`, TLS, the
+# v3.7.13 stand-in of the core's route (`PathPrefix(/grafana/)`, TLS, the
 # core's `module-headers` middleware: X-Frame-Options SAMEORIGIN). A Node
 # stand-in of the core (framed-standin.mjs) is its OIDC provider (a session
 # cookie SameSite=Strict, as the core's) and its shell page, and drives a
@@ -23,7 +23,7 @@ export LC_ALL=C
 P=qs-verify-framed-grafana
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 GRAFANA_IMAGE=grafana/grafana:13.2.5
-TRAEFIK_IMAGE=traefik:v3.6.25
+TRAEFIK_IMAGE=traefik:v3.7.13
 APP=qd.verify.example
 HTTPS_PORT=${HTTPS_PORT:-18443}
 ISSUER_PORT=${ISSUER_PORT:-18480}
