@@ -140,7 +140,12 @@ data:
       path: /var/lib/grafana
       critical: true
     # Write-ahead logs and working files only: the logs and metrics are in
-    # the lake's stores.
+    # the lake's stores (Loki's chunks and Mimir's blocks in their
+    # buckets). A lost server loses what was not shipped yet, up to about
+    # two hours; a WAL copied hours earlier would only replay stale lines,
+    # so none is backed up (quality-sdk decision 0029). Alloy's are its
+    # read positions and its own WAL: it reads again from where journald
+    # and Docker keep.
     - name: loki-data
       service: loki
       path: /loki
@@ -152,6 +157,12 @@ data:
     - name: alloy-data
       service: alloy
       path: /var/lib/alloy/data
+      critical: false
+    # Loki's and Mimir's configuration with their stores' keys: `prepare`
+    # writes it again at every start.
+    - name: store-config
+      service: prepare
+      path: /run/qd-store
       critical: false
 
 # `prepare` runs at install and at every update, then ends (compose.yml).
