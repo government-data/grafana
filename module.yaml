@@ -101,7 +101,7 @@ requires:
 # project `observability`; on the master with the module's other services.
 topology:
   every_machine:
-    services: [alloy]
+    services: [alloy, otlp-gate]
 
 # The core's Traefik passes TLS for mimir.<internal> and loki.<internal>
 # through to the module's gate.

@@ -43,8 +43,15 @@
 #   Grafana's route on :3000 (config/gate/grafana.yml).
 # - `alloy` on every machine: host metrics, every compose container's logs,
 #   the metrics of containers labelled qd.metrics.port, and the OTLP pushes
-#   of the machine's containers (RustFS's) on host.docker.internal:4318,
-#   with a client certificate of the installation's CA (config/alloy).
+#   of the machine's containers (RustFS's) through `otlp-gate`
+#   (config/alloy).
+# - `otlp-gate` on every machine beside it, Traefik on the host's network:
+#   host.docker.internal:4318 with a client certificate of the
+#   installation's CA that the installation has not revoked (the node
+#   agent's revoked-serials and revoked-before in the machine copy; sdk
+#   decision 0034, third amendment), passed to Alloy's receiver on the
+#   host's loopback (config/gate/otlp.yml). The `gate` refuses the same
+#   certificates on every push and read (config/gate/revoked.sh).
 #
 # Every service runs as uid 10001 (module.yaml's secrets.uid), which owns
 # the secrets and the machine copy; `prepare` alone runs as root, to give
@@ -59,11 +66,11 @@
 # QD_JOURNAL_GID.
 # Compose interpolates the whole file whatever service it starts, so every
 # value it requires (`:?`) must be set on every machine, also for
-# `up alloy` alone: the five IMAGE_* (an agent resolves every one this file
+# `up alloy otlp-gate` alone: the five IMAGE_* (an agent resolves every one
 # reads, also for a machine that runs `alloy` alone), QD_MACHINE_DIR and
 # QD_CORE_NAME. The other values are checked by the services that read them
-# when they start. `up alloy` alone makes no network (host network) and
-# needs no edge network.
+# when they start. `up alloy otlp-gate` alone makes no network (both on
+# the host's network) and needs no edge network.
 # QD_DOCKER_GID is the group owning that host's Docker socket, and
 # QD_JOURNAL_GID the one owning its /var/log/journal. When an agent could not
 # read one: 999 for Docker's, 65534 (nogroup, grants nothing) for the
@@ -362,10 +369,29 @@ services:
       - /:/host/root:ro,rslave
     # Pushes go to mimir.<master> and loki.<master> on 443: the master
     # itself, or its address on another machine (QD_CORE_ADDR).
-    # The OTLP receiver listens on host.docker.internal, the host's address
-    # on Docker's bridge (host-gateway), where the machine's containers reach
-    # it and no published port does.
+    # The OTLP receiver listens on the host's loopback alone, behind
+    # `otlp-gate`.
     extra_hosts:
       - "mimir.${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}:${QD_CORE_ADDR:-127.0.0.1}"
       - "loki.${QD_CORE_NAME:?set QD_CORE_NAME to the master's machine name}:${QD_CORE_ADDR:-127.0.0.1}"
+
+  # Alloy's OTLP gate, beside it on every machine (config/gate/otlp.yml):
+  # on the host's network, listening on host.docker.internal:4318, the
+  # host's address on Docker's bridge (host-gateway), where the machine's
+  # containers reach it and no published port does; the revoked check on
+  # the host's loopback (127.0.0.1:9449).
+  otlp-gate:
+    <<: *hardened
+    image: ${IMAGE_GATE:?set IMAGE_GATE to the gate's image by digest}
+    user: "10001:10001"
+    init: true
+    read_only: true
+    network_mode: host
+    entrypoint: ["/etc/qd/gate/otlp-entrypoint.sh"]
+    tmpfs:
+      - /run/qd-gate:uid=10001,gid=10001,mode=0700
+    volumes:
+      - ./config/gate:/etc/qd/gate:ro
+      - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
+    extra_hosts:
       - "host.docker.internal:host-gateway"

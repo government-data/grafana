@@ -575,23 +575,19 @@ prometheus.scrape "labelled_password" {
 
 // --- OTLP pushes from the machine's containers (RustFS 1.0.5's, through its
 // module's gate, which presents the machine's certificate: RustFS presents
-// none). HTTPS on host.docker.internal:4318, the host's address on Docker's
-// bridge (compose.yml's host-gateway), so only the machine's containers
-// reach it; a client certificate of the installation's CA is required.
+// none). They reach the module's `otlp-gate` on host.docker.internal:4318,
+// the host's address on Docker's bridge, which requires a client certificate
+// of the installation's CA that the installation has not revoked (its TLS
+// here checked the CA alone; sdk decision 0034, third amendment) and passes
+// them here, plain HTTP on the host's loopback, which no container and no
+// other machine reaches.
 // A push has no scrape limits: the names kept and the label names kept
 // bound it (never `disk_id`, `process_pid` or a code path; a bucket only on
 // the buckets' usage, as `lake_bucket`: the lake has a few, one per store),
 // and Mimir's limits refuse what passes.
 otelcol.receiver.otlp "machine" {
   http {
-    endpoint = "host.docker.internal:4318"
-
-    tls {
-      cert_file       = "/run/qd-node/machine.pem"
-      key_file        = "/run/qd-node/machine.pem"
-      client_ca_file  = "/run/qd-node/ca.crt"
-      reload_interval = "1m"
-    }
+    endpoint = "127.0.0.1:4318"
   }
 
   output {

@@ -1,9 +1,10 @@
 #!/bin/bash
-# Verifies how a node agent runs `alloy` alone on a machine that is not the
-# master (decision 0019, point 5): `docker compose up -d alloy` with the
+# Verifies how a node agent runs `alloy` and `otlp-gate` alone on a machine
+# that is not the master (decision 0019, point 5; the OTLP gate: sdk decision
+# 0034, third amendment): `docker compose up -d alloy otlp-gate` with the
 # node's values (QD_MACHINE_NAME, QD_CORE_ADDR, QD_DOCKER_GID, a
 # QD_SECRETS_DIR with no file in it) and none of the master's. It shows:
-#   - `up alloy` needs neither the edge network (an external network that
+#   - `up alloy otlp-gate` needs neither the edge network (an external network that
 #     does not exist here) nor the module's own network: neither is made;
 #   - nothing is created under QD_SECRETS_DIR (no empty folder where
 #     Grafana's metrics password would be);
@@ -52,6 +53,8 @@ services:
     image: $STUB
     entrypoint: ["sleep", "600"]
     command: []
+  otlp-gate:
+    entrypoint: ["sleep", "600"]
 networks:
   edge:
     name: $P-edge-that-does-not-exist
@@ -76,15 +79,15 @@ compose() { # compose <env...> -- <args...>: compose with those values alone
 # --- On another machine: the node agent's values alone.
 GID=$(stat -c %g /var/run/docker.sock)
 NODE=(QD_SECRETS_DIR="$D/secrets" QD_MACHINE_NAME=lake-1 QD_CORE_ADDR=10.80.0.10 QD_DOCKER_GID="$GID")
-out=$(compose "${NODE[@]}" -- up -d alloy 2>&1)
+out=$(compose "${NODE[@]}" -- up -d alloy otlp-gate 2>&1)
 code=$?
 while IFS= read -r line; do printf '      %s\n' "$line"; done <<<"$out"
-check "up -d alloy succeeds on a node" test "$code" -eq 0
-check "alloy runs" test "$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter status=running | wc -l)" -eq 1
+check "up -d alloy otlp-gate succeeds on a node" test "$code" -eq 0
+check "alloy and otlp-gate run" test "$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter status=running | wc -l)" -eq 2
 nets=$(docker network ls -q --filter "label=com.docker.compose.project=$P" | wc -l)
-check "no network is made for alloy alone" test "$nets" -eq 0
+check "no network is made for them" test "$nets" -eq 0
 check "nothing is created under QD_SECRETS_DIR" test ! -e "$D/secrets"
-cid=$(docker ps -q --filter "label=com.docker.compose.project=$P" | head -1)
+cid=$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=alloy" | head -1)
 if [ -n "$cid" ]; then
   groups=$(docker exec "$cid" id -G)
   check "the container has the group $GID (QD_DOCKER_GID)" grep -qw "$GID" <<<"$groups"
