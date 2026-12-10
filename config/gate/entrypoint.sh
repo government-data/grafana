@@ -17,6 +17,11 @@
 #               the check `mimir-app-only` asks (gate.yml). Forwarded
 #               headers are trusted there alone, so the certificate header
 #               it reads is the one the gate itself wrote.
+#   revokedcheck  127.0.0.1:9448, the same way: the check `revoked` asks
+#               (revoked.sh writes its routes, revoked.yml, from the node
+#               agent's lists in the machine copy, again when they change):
+#               every push and read refuses a certificate the installation
+#               revoked (sdk decision 0034, second and third amendments).
 # Traefik reads a certificate's file again when it reads the configuration
 # that names it: when the agent renews the copy (looked at every
 # QD_GATE_CHECK_EVERY seconds), the file is written again. The watcher is
@@ -28,6 +33,10 @@ GRAFANA_FROM=${QD_GATE_GRAFANA:-/etc/qd/gate/grafana.yml}
 DYN=${QD_GATE_DYNAMIC:-/run/qd-gate}
 EVERY=${QD_GATE_CHECK_EVERY:-30}
 WAIT=${QD_GATE_WAIT:-300}
+
+REVOKED_PORT=${QD_GATE_REVOKED_PORT:-9448}
+# shellcheck source=config/gate/revoked.sh
+. "${QD_GATE_REVOKED_LIB:-/etc/qd/gate/revoked.sh}"
 
 log() { echo "gate: $*" >&2; }
 present() { [ -s "$SRC/ca.crt" ] && [ -s "$SRC/machine.pem" ]; }
@@ -41,7 +50,17 @@ write() {
 
 watch() {
   current=$1
+  lists=$2
   while sleep "$EVERY"; do
+    now=$(revoked_fingerprint "$SRC")
+    if [ "$now" != "$lists" ]; then
+      if revoked_write "$SRC" "$DYN/revoked.yml" "$REVOKED_PORT"; then
+        lists=$now
+        log "the revoked certificates' lists are read again"
+      else
+        log "the revoked certificates' lists could not be read again: tried at the next look"
+      fi
+    fi
     present || continue
     now=$(fingerprint)
     [ "$now" = "$current" ] && continue
@@ -65,7 +84,9 @@ mkdir -p "$DYN"
 cp "$GRAFANA_FROM" "$DYN/.grafana.yml.new"
 mv -f "$DYN/.grafana.yml.new" "$DYN/grafana.yml"
 write
-(watch "$(fingerprint)" &)
+lists=$(revoked_fingerprint "$SRC")
+revoked_write "$SRC" "$DYN/revoked.yml" "$REVOKED_PORT"
+(watch "$(fingerprint)" "$lists" &)
 
 exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
   --entrypoints.mimir.address=:8443 \
@@ -73,6 +94,8 @@ exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
   --entrypoints.grafana.address=:3000 --entrypoints.grafana.forwardedHeaders.insecure=true \
   --entrypoints.mimircheck.address=127.0.0.1:9447 \
   --entrypoints.mimircheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
+  --entrypoints.revokedcheck.address=127.0.0.1:"$REVOKED_PORT" \
+  --entrypoints.revokedcheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
   --ping=true --ping.manualRouting=true \
   --log.level="${QD_GATE_LOG_LEVEL:-ERROR}" --log.format=json \
   --accesslog=true --accesslog.format=json \

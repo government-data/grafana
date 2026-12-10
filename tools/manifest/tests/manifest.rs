@@ -55,9 +55,9 @@ fn it_requires_the_lake_with_two_stores() {
 }
 
 #[test]
-fn alloy_runs_on_every_machine_and_the_gate_has_two_internal_hosts() {
+fn alloy_and_its_otlp_gate_run_on_every_machine_and_the_gate_has_two_internal_hosts() {
     let m = manifest();
-    assert_eq!(m.every_machine().unwrap().services, ["alloy"]);
+    assert_eq!(m.every_machine().unwrap().services, ["alloy", "otlp-gate"]);
     let hosts: Vec<_> = m
         .internal_hosts
         .iter()

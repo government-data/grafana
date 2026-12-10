@@ -24,6 +24,13 @@
 #                 O=qd, OU=<role>, CN=<name>; only OU is passed, one entry
 #                 per certificate of the verified chain, the client's first.
 #
+# Every route also refuses a certificate the installation revoked
+# (`cert-start` and `revoked`, written by revoked.sh into revoked.yml from
+# the node agent's lists; sdk decision 0034, second and third amendments):
+# a lost master's (the recovery kit's, a renewal the restored core never
+# knew) pushes and reads nothing. `mimir-subject` then writes the subject
+# unit alone over that header for `mimir-app-only`.
+#
 # Loki and Mimir are reached over plain HTTP on the module's own network,
 # which nothing else joins (decision 0019, Open 6).
 # Verified by tools/verify/gate_mimir_read.sh.
@@ -33,17 +40,19 @@ http:
       entryPoints: [mimir]
       rule: "Path(`/api/v1/push`)"
       tls: {}
+      middlewares: [cert-start, revoked]
       service: mimir
     mimir-read:
       entryPoints: [mimir]
       rule: "PathPrefix(`/`)"
       tls: {}
-      middlewares: [mimir-subject, mimir-app-only]
+      middlewares: [cert-start, revoked, mimir-subject, mimir-app-only]
       service: mimir
     loki-push:
       entryPoints: [loki]
       rule: "Path(`/loki/api/v1/push`)"
       tls: {}
+      middlewares: [cert-start, revoked]
       service: loki
     loki-refused:
       entryPoints: [loki]
