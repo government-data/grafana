@@ -20,8 +20,8 @@
 #                  sha256:e4ff85d922c7c0a5131576d2659a1b98b3abfd73c92448dccf8ad3a6049a7ed8
 #   IMAGE_ALLOY    quality-data/observability/alloy    grafana/alloy:v1.21.3
 #                  sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
-#   IMAGE_GATE     quality-data/observability/gate     traefik:v3.6.25 (the core's)
-#                  sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+#   IMAGE_GATE     quality-data/observability/gate     traefik:v3.7.13 (the core's)
+#                  sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0
 # Their configuration is files of this package, bind mounted read-only.
 #
 # - `grafana` under /grafana: the core's Traefik reaches it through the gate

@@ -36,8 +36,8 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 GRAFANA_IMAGE=grafana/grafana:13.2.5
 APP=qd.verify.example
 NODE_IMAGE=node:22-alpine
-# The gate's image (compose.yml's IMAGE_GATE: traefik v3.6.25).
-GATE_IMAGE=traefik@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+# The gate's image (compose.yml's IMAGE_GATE: traefik v3.7.13).
+GATE_IMAGE=traefik@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0
 ISSUER_PORT=${ISSUER_PORT:-18481}
 SOLO=""
 for i in $(seq 10); do SOLO="$SOLO 1:10:solo$i"; done
