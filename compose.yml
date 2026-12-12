@@ -277,9 +277,6 @@ services:
     command:
       - -config.file=/run/qd-store/mimir.yml
       - -config.expand-env=true
-      - -common.storage.s3.http.tls-ca-path=/run/qd-node/ca.crt
-      - -common.storage.s3.http.tls-cert-path=/run/qd-node/machine.pem
-      - -common.storage.s3.http.tls-key-path=/run/qd-node/machine.pem
     environment:
       QD_LAKE_GATE: ${QD_LAKE_GATE:-}
       QD_LAKE_STORE_METRICS: ${QD_LAKE_STORE_METRICS:-}
@@ -297,6 +294,9 @@ services:
     depends_on:
       prepare:
         condition: service_completed_successfully
+      # Its store in the lake is reached through the gate.
+      gate:
+        condition: service_started
 
   gate:
     <<: *hardened
@@ -306,6 +306,10 @@ services:
     entrypoint: ["/etc/qd/gate/entrypoint.sh"]
     tmpfs:
       - /run/qd-gate:uid=10001,gid=10001,mode=0700
+    # Mimir's store in the lake goes through the gate (lake-store.yml).
+    environment:
+      QD_LAKE_GATE: ${QD_LAKE_GATE:-}
+      QD_LAKE_NAME: ${QD_LAKE_NAME:-}
     volumes:
       - ./config/gate:/etc/qd/gate:ro
       - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
@@ -313,11 +317,6 @@ services:
       edge:
         aliases: [observability-gate]
       observability: {}
-    depends_on:
-      loki:
-        condition: service_started
-      mimir:
-        condition: service_started
 
   # On the host's network: it reaches every labelled container's address,
   # whatever its network, and sees the host's interfaces. Its own server is

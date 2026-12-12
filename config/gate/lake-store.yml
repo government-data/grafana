@@ -1,0 +1,32 @@
+# Mimir's way to its store in the lake (written by entrypoint.sh beside
+# gate.yml when the lake is known, QD_LAKE_GATE): Mimir talks plain HTTP to
+# the gate's `lakestore` entry point (:9100) on the module's own network,
+# and the gate passes it to the lake's gate presenting the module's copy
+# of the master's machine certificate. Mimir reads its client certificate
+# once, at start; after a renewal the lake refused it within minutes and
+# every block upload failed until Mimir restarted. Traefik reads the
+# certificate again whenever entrypoint.sh writes this file again (each
+# renewal). The Host Mimir signed (gate:9100) is passed on untouched: the
+# lake's gate routes by path, and RustFS checks the signature against it.
+http:
+  routers:
+    lake-store:
+      entryPoints: [lakestore]
+      rule: "PathPrefix(`/`)"
+      service: lake-store
+  services:
+    lake-store:
+      loadBalancer:
+        serversTransport: lake-store
+        servers:
+          - url: 'https://{{ env "QD_LAKE_GATE" }}'
+  serversTransports:
+    lake-store:
+      serverName: '{{ env "QD_LAKE_NAME" }}'
+      rootCAs: [/run/qd-node/ca.crt]
+      certificates:
+        - certFile: /run/qd-node/machine.pem
+          keyFile: /run/qd-node/machine.pem
+      forwardingTimeouts:
+        dialTimeout: 5s
+        idleConnTimeout: 30s
