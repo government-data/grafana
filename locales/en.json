@@ -6,6 +6,7 @@
       "disk_critical": "Disk full on {{vm}} ({{path}}): {{free}} free, under {{limit}}",
       "disk_filling": "Disk {{path}} on {{vm}} will be full within 24 hours at the last 6 hours' rate",
       "lake_pool_filling": "The lake, seen from {{vm}}, is {{used}} used, over {{limit}}, and will be full within 30 days at the last 30 days' rate",
+      "lake_disk_filling": "Lake disk {{drive}} on {{vm}} is {{used}} used, over {{limit}}: grow the lake's disks, or (a lake of pools) add a pool of four machines",
       "memory_low": "Low memory on {{vm}}: {{free}} available, under {{limit}}",
       "network_errors": "Interface {{device}} on {{vm}} has {{rate}} errors and drops per second",
       "clock_offset": "The clock of {{vm}} is off by more than {{limit}} or not synchronised",

@@ -9,7 +9,8 @@
     "reason": "{{ $labels.reason }}",
     "container": "{{ $labels.container }}",
     "dataset": "{{ $labels.dataset }}",
-    "cut": "{{ $labels.cut }}"
+    "cut": "{{ $labels.cut }}",
+    "drive": "{{ $labels.drive }}"
   },
   "groups": [
     {
@@ -75,6 +76,32 @@
           "values": {
             "used": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
             "limit": "90 %"
+          }
+        },
+        {
+          "uid": "qd-lake-disk-filling",
+          "title": "lake_disk_filling",
+          "qd_alert": "lake_disk_filling",
+          "severity": "warning",
+          "expr": "1 - rustfs_system_drive_free_bytes / rustfs_system_drive_total_bytes",
+          "above": 0.8,
+          "for": "30m",
+          "values": {
+            "used": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
+            "limit": "80 %"
+          }
+        },
+        {
+          "uid": "qd-lake-disk-filling-critical",
+          "title": "lake_disk_filling_critical",
+          "qd_alert": "lake_disk_filling",
+          "severity": "critical",
+          "expr": "1 - rustfs_system_drive_free_bytes / rustfs_system_drive_total_bytes",
+          "above": 0.85,
+          "for": "30m",
+          "values": {
+            "used": "{{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}",
+            "limit": "85 %"
           }
         },
         {
