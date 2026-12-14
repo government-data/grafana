@@ -166,8 +166,11 @@ data:
       critical: false
 
 # `prepare` runs at install and at every update, then ends (compose.yml).
+# `alloy` and `otlp-gate` run on the master too (topology.every_machine is
+# no role): without `otlp-gate`'s container the machine's OTLP is not
+# received, so its absence makes the module unhealthy.
 health:
-  services: [grafana, loki, mimir, alloy, gate]
+  services: [grafana, loki, mimir, alloy, gate, otlp-gate]
   oneshot: [prepare]
 
 permissions:

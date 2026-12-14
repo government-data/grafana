@@ -67,11 +67,11 @@ fn alloy_and_its_otlp_gate_run_on_every_machine_and_the_gate_has_two_internal_ho
 }
 
 #[test]
-fn prepare_runs_once_and_the_five_services_stay_up() {
+fn prepare_runs_once_and_the_six_services_stay_up() {
     let m = manifest();
     assert_eq!(
         m.health.services,
-        ["grafana", "loki", "mimir", "alloy", "gate"]
+        ["grafana", "loki", "mimir", "alloy", "gate", "otlp-gate"]
     );
     assert_eq!(m.health.oneshot, ["prepare"]);
 }
