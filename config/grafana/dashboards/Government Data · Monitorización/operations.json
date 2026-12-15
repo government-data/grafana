@@ -584,7 +584,7 @@
   "refresh": "",
   "schemaVersion": 42,
   "tags": [
-    "quality-data",
+    "government-data",
     "operations"
   ],
   "templating": {

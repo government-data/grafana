@@ -67,7 +67,7 @@ mkdir -p "$D/www"
 printf '# TYPE qd_verify gauge\nqd_verify 1\n' >"$D/www/metrics"
 chmod -R a+rX "$D/www"
 docker create --name "$P-target" --network "$P-a" \
-  --label com.docker.compose.project=quality-data --label com.docker.compose.service=api \
+  --label com.docker.compose.project=government-data --label com.docker.compose.service=api \
   --label qd.metrics.port=9464 --label qd.metrics.path=/metrics \
   -v "$D/www:/www:ro" "$STUB" httpd -f -p 9464 -h /www >/dev/null || exit 1
 docker network connect "$P-b" "$P-target" && docker network connect "$P-c" "$P-target" || exit 1

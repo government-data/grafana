@@ -858,7 +858,7 @@
   "refresh": "",
   "schemaVersion": 42,
   "tags": [
-    "quality-data",
+    "government-data",
     "orchestrator"
   ],
   "templating": {
