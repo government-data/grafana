@@ -6,7 +6,7 @@
 //            default) but those labelled qd.logs=off, read as their
 //            qd.logs label says (json by default, or text), and the host's
 //            platform units in journald (qd-*.service and
-//            quality-data-agent.service), to
+//            government-data-agent.service), to
 //            https://loki.<master>/loki/api/v1/push (sdk decision 0027)
 //   metrics  the host's, its own, and those of every container labelled
 //            qd.metrics.port (qd.metrics.path, default /metrics;
@@ -102,7 +102,7 @@ discovery.relabel "journal" {
 
   rule {
     source_labels = ["__journal__systemd_unit"]
-    regex         = "(qd-.+|quality-data-agent)\\.service"
+    regex         = "(qd-.+|government-data-agent)\\.service"
     action        = "keep"
   }
   rule {

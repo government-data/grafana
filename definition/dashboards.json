@@ -58,7 +58,7 @@
       "slug": "infra",
       "folder": "folder",
       "tags": [
-        "quality-data",
+        "government-data",
         "infra"
       ],
       "time": "now-1h",
@@ -344,7 +344,7 @@
       "slug": "trino",
       "folder": "folder",
       "tags": [
-        "quality-data",
+        "government-data",
         "trino"
       ],
       "time": "now-1h",
@@ -613,7 +613,7 @@
       "slug": "run-logs",
       "folder": "folder",
       "tags": [
-        "quality-data",
+        "government-data",
         "runs",
         "logs"
       ],
@@ -721,7 +721,7 @@
       "slug": "orchestrator",
       "folder": "folder",
       "tags": [
-        "quality-data",
+        "government-data",
         "orchestrator"
       ],
       "time": "now-24h",
@@ -923,7 +923,7 @@
       "slug": "operations",
       "folder": "folder",
       "tags": [
-        "quality-data",
+        "government-data",
         "operations"
       ],
       "time": "now-7d",
