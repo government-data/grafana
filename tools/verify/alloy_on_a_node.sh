@@ -96,11 +96,11 @@ fi
 compose "${NODE[@]}" -- down --volumes >/dev/null 2>&1
 
 # --- On the master: the agent's values; the bind is the secrets file.
-MASTER=(QD_SECRETS_DIR=/opt/quality-data/observability/secrets QD_OIDC_PEOPLE_CLIENT_ID=observability)
+MASTER=(QD_SECRETS_DIR=/opt/government-data/observability/secrets QD_OIDC_PEOPLE_CLIENT_ID=observability)
 src=$(compose "${MASTER[@]}" -- config --format json alloy |
   jq -r '.services.alloy.volumes[] | select(.target == "/run/qd-secrets/metrics-password") | .source')
 check "on the master the password is the module's secrets file ($src)" \
-  test "$src" = /opt/quality-data/observability/secrets/metrics-password
+  test "$src" = /opt/government-data/observability/secrets/metrics-password
 
 echo
 if [ "$FAILED" -eq 0 ]; then echo "every check passed"; else echo "$FAILED check(s) failed"; exit 1; fi

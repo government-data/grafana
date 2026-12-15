@@ -7,7 +7,7 @@
 apiVersion: 1
 
 providers:
-  - name: quality-data
+  - name: government-data
     orgId: 1
     type: file
     disableDeletion: true
