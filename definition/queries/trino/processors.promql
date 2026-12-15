@@ -1,0 +1,1 @@
+max by (job) (JMX_java_lang_TYPE_OperatingSystem_ATTRIBUTE_AvailableProcessors{vm="$node"})

@@ -23,7 +23,7 @@ fn grafana_is_routed_at_grafana_and_signs_people_in() {
     let route = m.route.clone().unwrap();
     assert_eq!(
         (route.path.as_str(), route.service.as_str(), route.port),
-        ("/grafana", "grafana", 3000)
+        ("/grafana", "gate", 3000)
     );
     assert_eq!(m.auth, Some(module_manifest::Auth::Oidc));
     let menu = m.menu.clone().unwrap();
@@ -55,9 +55,9 @@ fn it_requires_the_lake_with_two_stores() {
 }
 
 #[test]
-fn alloy_runs_on_every_machine_and_the_gate_has_two_internal_hosts() {
+fn alloy_and_its_otlp_gate_run_on_every_machine_and_the_gate_has_two_internal_hosts() {
     let m = manifest();
-    assert_eq!(m.every_machine().unwrap().services, ["alloy"]);
+    assert_eq!(m.every_machine().unwrap().services, ["alloy", "otlp-gate"]);
     let hosts: Vec<_> = m
         .internal_hosts
         .iter()
@@ -67,11 +67,11 @@ fn alloy_runs_on_every_machine_and_the_gate_has_two_internal_hosts() {
 }
 
 #[test]
-fn prepare_runs_once_and_the_five_services_stay_up() {
+fn prepare_runs_once_and_the_six_services_stay_up() {
     let m = manifest();
     assert_eq!(
         m.health.services,
-        ["grafana", "loki", "mimir", "alloy", "gate"]
+        ["grafana", "loki", "mimir", "alloy", "gate", "otlp-gate"]
     );
     assert_eq!(m.health.oneshot, ["prepare"]);
 }

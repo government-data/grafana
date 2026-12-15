@@ -6,11 +6,13 @@ name: observability
 version: 0.1.0
 
 # Served at /grafana on the installation's web entry point: the agent writes
-# Traefik's route to the `grafana` service, reached on data-quality-edge as
-# observability-grafana (compose.yml).
+# Traefik's route to the `gate` service's `grafana` entry point, reached on
+# data-quality-edge as observability-gate:3000 (compose.yml), which passes
+# it to Grafana and sends a sign-in Grafana lost to a race through it again
+# (config/gate/grafana.yml).
 route:
   path: /grafana
-  service: grafana
+  service: gate
   port: 3000
 
 # Grafana signs people in itself, with the core's OIDC provider.
@@ -99,7 +101,7 @@ requires:
 # project `observability`; on the master with the module's other services.
 topology:
   every_machine:
-    services: [alloy]
+    services: [alloy, otlp-gate]
 
 # The core's Traefik passes TLS for mimir.<internal> and loki.<internal>
 # through to the module's gate.
@@ -138,7 +140,12 @@ data:
       path: /var/lib/grafana
       critical: true
     # Write-ahead logs and working files only: the logs and metrics are in
-    # the lake's stores.
+    # the lake's stores (Loki's chunks and Mimir's blocks in their
+    # buckets). A lost server loses what was not shipped yet, up to about
+    # two hours; a WAL copied hours earlier would only replay stale lines,
+    # so none is backed up (quality-sdk decision 0029). Alloy's are its
+    # read positions and its own WAL: it reads again from where journald
+    # and Docker keep.
     - name: loki-data
       service: loki
       path: /loki
@@ -151,10 +158,19 @@ data:
       service: alloy
       path: /var/lib/alloy/data
       critical: false
+    # Loki's and Mimir's configuration with their stores' keys: `prepare`
+    # writes it again at every start.
+    - name: store-config
+      service: prepare
+      path: /run/qd-store
+      critical: false
 
 # `prepare` runs at install and at every update, then ends (compose.yml).
+# `alloy` and `otlp-gate` run on the master too (topology.every_machine is
+# no role): without `otlp-gate`'s container the machine's OTLP is not
+# received, so its absence makes the module unhealthy.
 health:
-  services: [grafana, loki, mimir, alloy, gate]
+  services: [grafana, loki, mimir, alloy, gate, otlp-gate]
   oneshot: [prepare]
 
 permissions:

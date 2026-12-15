@@ -1,0 +1,3 @@
+label_replace(max(trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_TotalRunningSplits{vm="$node"}), "kind", "1-running", "", "")
+or label_replace(max(trino_execution_executor_dedicated_name_ThreadPerDriverTaskExecutor_TotalPendingLeafSplits{vm="$node"}), "kind", "2-pending", "", "")
+or label_replace(max(trino_execution_name_SqlTaskManager_ActiveTasksCount{vm="$node"}), "kind", "3-tasks", "", "")

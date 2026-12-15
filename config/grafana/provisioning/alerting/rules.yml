@@ -177,6 +177,74 @@ groups:
           qd_alert: "lake_pool_filling"
           severity: "critical"
         isPaused: false
+      - uid: "qd-lake-disk-filling"
+        title: "lake_disk_filling"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "1 - rustfs_system_drive_free_bytes / rustfs_system_drive_total_bytes"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0.8]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "30m"
+        annotations:
+          summary_es: "El disco del lago {{ $labels.drive }} en {{ $labels.vm }} está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 80 %: amplíe los discos del lago o (un lago de pools) agregue un pool de cuatro máquinas"
+          summary_en: "Lake disk {{ $labels.drive }} on {{ $labels.vm }} is {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} used, over 80 %: grow the lake's disks, or (a lake of pools) add a pool of four machines"
+        labels:
+          qd_alert: "lake_disk_filling"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-lake-disk-filling-critical"
+        title: "lake_disk_filling_critical"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "1 - rustfs_system_drive_free_bytes / rustfs_system_drive_total_bytes"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0.85]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "30m"
+        annotations:
+          summary_es: "El disco del lago {{ $labels.drive }} en {{ $labels.vm }} está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 85 %: amplíe los discos del lago o (un lago de pools) agregue un pool de cuatro máquinas"
+          summary_en: "Lake disk {{ $labels.drive }} on {{ $labels.vm }} is {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} used, over 85 %: grow the lake's disks, or (a lake of pools) add a pool of four machines"
+        labels:
+          qd_alert: "lake_disk_filling"
+          severity: "critical"
+        isPaused: false
       - uid: "qd-memory-low"
         title: "memory_low"
         condition: "C"
@@ -622,6 +690,79 @@ groups:
           summary_en: "{{ with $values.A }}{{ humanize .Value }}{{ end }} scheduled fires were missed in the last 15 minutes"
         labels:
           qd_alert: "missed_fires"
+          severity: "warning"
+        isPaused: false
+  - orgId: 1
+    name: "trino"
+    folder: "Government Data · Máquinas · Machines"
+    interval: "1m"
+    rules:
+      - uid: "qd-trino-heap-high"
+        title: "trino_heap_high"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "max by (vm, job) (min_over_time(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_used[5m])) / max by (vm, job) (JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0.9]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "10m"
+        annotations:
+          summary_es: "El heap de Trino ({{ $labels.job }}) en {{ $labels.vm }} sigue en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} de su máximo tras las recolecciones, más de 90 %, desde hace 10 minutos: sus consultas pueden fallar por memoria o pasar el tiempo en el recolector"
+          summary_en: "Trino's heap ({{ $labels.job }}) on {{ $labels.vm }} stays at {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} of its maximum after collections, more than 90 %, for 10 minutes: its queries may fail for memory or spend their time in the collector"
+        labels:
+          qd_alert: "trino_heap_high"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-trino-gc-high"
+        title: "trino_gc_high"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "sum by (vm, job) (rate(trino_jvm_gc_CollectionTime[5m])) / 1000"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0.2]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "10m"
+        annotations:
+          summary_es: "Trino ({{ $labels.job }}) en {{ $labels.vm }} pasa {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} de su tiempo en la recolección de basura, más de 20 %, desde hace 10 minutos: su heap se queda corto para la carga"
+          summary_en: "Trino ({{ $labels.job }}) on {{ $labels.vm }} spends {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} of its time in garbage collection, more than 20 %, for 10 minutes: its heap is short for the load"
+        labels:
+          qd_alert: "trino_gc_high"
           severity: "warning"
         isPaused: false
   - orgId: 1

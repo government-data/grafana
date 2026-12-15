@@ -25,14 +25,15 @@ server:
 memberlist:
   bind_addr: [127.0.0.1]
 
-# The lake's gate, verified against the installation's CA under its name,
-# with the machine copy presented (compose.yml's flags).
+# The lake, through the module's gate (config/gate/lake-store.yml), which
+# presents the machine copy to the lake's gate and takes a renewed one
+# without restarting Mimir; plain HTTP on the module's own network.
 common:
   storage:
     backend: s3
     s3:
-      endpoint: ${QD_LAKE_GATE}
-      insecure: false
+      endpoint: gate:9100
+      insecure: true
       bucket_name: ${QD_LAKE_STORE_METRICS}
       access_key_id: "@METRICS_ACCESS_KEY@"
       secret_access_key: "@METRICS_SECRET_KEY@"

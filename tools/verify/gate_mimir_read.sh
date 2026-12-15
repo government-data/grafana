@@ -1,7 +1,7 @@
 #!/bin/bash
 # Verifies the module's gate (decision 0019, point 6, the user's ruling (c)
 # of 2026-11-30): config/gate/entrypoint.sh and gate.yml as compose.yml
-# runs them (Traefik v3.6.25 by digest, uid 10001), in front of a throwaway
+# runs them (Traefik v3.7.13 by digest, uid 10001), in front of a throwaway
 # Mimir 3.2.4 and Loki 3.7.9 on plain HTTP, with a throwaway CA whose
 # certificates have the installation CA's shape (O=qd, OU=<role>,
 # CN=<name>). It shows:
@@ -12,7 +12,13 @@
 #   - a Loki read refused (403) to every certificate;
 #   - no certificate, or one of another CA, refused at the handshake;
 #   - the check's entry point (127.0.0.1:9447) not reachable from the
-#     network.
+#     network;
+#   - the revoked certificates (sdk decision 0034, third amendment): with
+#     no lists every push passes; a serial in revoked-serials and a
+#     certificate older than its machine's moment in revoked-before are
+#     refused (403) on pushes and reads within the watcher's period, others
+#     pass; a moment before the certificate's start lets it through; the
+#     revoked check (127.0.0.1:9448) not reachable from the network.
 # Invented names and keys only, no AWS. Containers, network and the temporary
 # folder are named qs-verify-gate-… and removed on exit, also on failure.
 # Run it alone, with no build running.
@@ -23,7 +29,7 @@ export LC_ALL=C
 P=qs-verify-gate
 NET=$P-net
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-GATE_IMAGE=traefik:v3.6.25@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+GATE_IMAGE=traefik:v3.7.13@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0
 MIMIR_IMAGE=grafana/mimir:3.2.4@sha256:e4ff85d922c7c0a5131576d2659a1b98b3abfd73c92448dccf8ad3a6049a7ed8
 LOKI_IMAGE=grafana/loki:3.7.9@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
 CURL_IMAGE=curlimages/curl:8.11.1
@@ -70,10 +76,12 @@ cert worker ca "/O=qd/OU=worker/CN=worker-1" "DNS:worker-1"
 cert stranger other "/O=qd/OU=app/CN=$CORE" "DNS:$CORE"
 # The module's machine copy, as the agent writes it for uid 10001.
 mkdir -p "$D/machine" "$D/gate"
-cp "$ROOT/config/gate/entrypoint.sh" "$ROOT/config/gate/gate.yml" "$D/gate/"
+cp "$ROOT/config/gate/entrypoint.sh" "$ROOT/config/gate/gate.yml" "$ROOT/config/gate/revoked.sh" "$ROOT/config/gate/grafana.yml" "$D/gate/"
 cp "$D/ca.crt" "$D/machine/ca.crt"
 cp "$D/app.pem" "$D/machine/machine.pem"
 chmod -R a+rX "$D"
+# The machine copy is the agent's: writable here for the lists' steps.
+chmod 777 "$D/machine"
 
 cat >"$D/mimir.yml" <<'YML'
 multitenancy_enabled: false
@@ -103,7 +111,7 @@ docker run -d --name "$P-mimir" --network "$NET" --network-alias mimir --tmpfs /
 docker run -d --name "$P-loki" --network "$NET" --network-alias loki --tmpfs /loki:uid=10001,gid=10001 \
   "$LOKI_IMAGE" -config.file=/etc/loki/local-config.yaml >/dev/null
 docker run -d --name "$P-gate" --network "$NET" --network-alias gate --init --user 10001:10001 \
-  --tmpfs /run/qd-gate:uid=10001,gid=10001,mode=0700 \
+  --tmpfs /run/qd-gate:uid=10001,gid=10001,mode=0700 -e QD_GATE_CHECK_EVERY=2 \
   -v "$D/gate:/etc/qd/gate:ro" -v "$D/machine:/run/qd-node:ro" \
   --entrypoint /etc/qd/gate/entrypoint.sh "$GATE_IMAGE" >/dev/null
 
@@ -171,6 +179,36 @@ expect "no certificate, Loki" 000 "$(loki "" /loki/api/v1/push -X POST)"
 echo "== The check's entry point"
 expect "127.0.0.1:9447 from the network" 000 \
   "$(docker run --rm --network "$NET" "$CURL_IMAGE" -s -o /dev/null -w '%{http_code}' -m 5 "http://$(gate_ip):9447/")"
+
+echo "== Revoked certificates (sdk decision 0034, third amendment)"
+serial() { openssl x509 -in "$D/$1.crt" -noout -serial | cut -d= -f2 | tr 'A-F' 'a-f' | sed 's/^\(00\)*//'; }
+nb() { date -d "$(openssl x509 -in "$D/$1.crt" -noout -startdate | cut -d= -f2)" +%s; }
+# until EXPECTED WHAT CMD...: the status once it is EXPECTED (20 s at most).
+until_is() {
+  local want=$1 what=$2 got=""
+  shift 2
+  for _ in $(seq 20); do got=$("$@"); [ "$got" = "$want" ] && break; sleep 1; done
+  expect "$what" "$want" "$got"
+}
+printf '# list\n%s\n' "$(serial lake)" >"$D/machine/revoked-serials"
+printf '# moments\n' >"$D/machine/revoked-before"
+chmod 644 "$D/machine/revoked-serials" "$D/machine/revoked-before"
+until_is 403 "lake's serial listed: its push" push lake
+expect "lake's serial listed: its Loki push" 403 "$(lokipush lake)"
+expect "app still pushes" 200 "$(push app)"
+expect "worker still pushes" 200 "$(push worker)"
+printf '# moments\nworker worker-1 %s\napp %s %s\n' "$(($(nb worker) + 3600))" "$CORE" "$(($(nb app) - 3600))" \
+  >"$D/machine/revoked-before"
+until_is 403 "worker signed again after its certificate started: its push" push worker
+expect "worker's Loki push" 403 "$(lokipush worker)"
+expect "app's moment before its certificate started: it reads" 200 "$(mimir app "$Q")"
+expect "app pushes" 200 "$(push app)"
+printf '# none\n' >"$D/machine/revoked-serials"
+printf '# none\n' >"$D/machine/revoked-before"
+until_is 200 "lists emptied: lake pushes again" push lake
+expect "worker pushes again" 200 "$(push worker)"
+expect "127.0.0.1:9448 from the network" 000 \
+  "$(docker run --rm --network "$NET" "$CURL_IMAGE" -s -o /dev/null -w '%{http_code}' -m 5 "http://$(gate_ip):9448/")"
 
 if [ "$FAILED" = 0 ]; then echo "gate: every check passed"; else
   echo "gate: some checks failed"; docker logs "$P-gate" 2>&1 | tail -5; exit 1

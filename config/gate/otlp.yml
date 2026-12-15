@@ -1,0 +1,38 @@
+# Alloy's OTLP gate (sdk decision 0034, second and third amendments): the
+# machine's containers push OTLP metrics (RustFS's, through the lake's gate,
+# which presents the machine's certificate) to host.docker.internal:4318,
+# the host's address on Docker's bridge, where this Traefik listens with the
+# machine's certificate and requires a client certificate of the
+# installation's CA that the installation has not revoked (`cert-start` and
+# `revoked`, revoked.sh's revoked.yml from the node agent's lists), as
+# Alloy's own receiver cannot (its TLS checks the CA alone). Passed to
+# Alloy's receiver on the host's loopback (127.0.0.1:4318, plain HTTP),
+# which no container and no other machine reaches.
+#
+# Only POST /v1/metrics: Alloy's receiver keeps metrics alone.
+http:
+  routers:
+    otlp:
+      entryPoints: [otlp]
+      rule: "Method(`POST`) && Path(`/v1/metrics`)"
+      tls: {}
+      middlewares: [cert-start, revoked]
+      service: alloy
+  services:
+    alloy:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:4318"
+
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      clientAuth:
+        caFiles: [/run/qd-node/ca.crt]
+        clientAuthType: RequireAndVerifyClientCert
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /run/qd-node/machine.pem
+        keyFile: /run/qd-node/machine.pem

@@ -12,7 +12,7 @@ appears in the menu as _Monitoring_ for whoever holds `observability:View`.
 | `grafana` | master | Dashboards, log search and alerts under `/grafana`; signs people in with the installation's OIDC provider. |
 | `loki` | master | The logs, kept in the lake's store `logs`. |
 | `mimir` | master | The metrics, kept in the lake's store `metrics`. |
-| `gate` | master | Traefik: every machine's pushes to `loki.<internal>` and `mimir.<internal>`; Mimir reads for role `app` only. |
+| `gate` | master | Traefik: every machine's pushes to `loki.<internal>` and `mimir.<internal>`; Mimir reads for role `app` only; the `/grafana` route in front of Grafana, which sends a first sign-in Grafana lost to a race through the sign-in again. |
 | `alloy` | every machine | Host metrics, every compose container's logs, and the metrics of containers labelled `qd.metrics.port`. |
 | `prepare` | master, once per start | Writes Loki's and Mimir's configuration with their stores' keys. |
 

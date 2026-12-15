@@ -1,0 +1,2 @@
+label_replace(sum(trino_memory_name_ClusterMemoryManager_ClusterTotalMemoryReservation{job="coordinator"}), "kind", "1-reserved", "", "")
+or label_replace(sum(trino_memory_name_ClusterMemoryManager_ClusterMemoryBytes{job="coordinator"}), "kind", "2-total", "", "")
