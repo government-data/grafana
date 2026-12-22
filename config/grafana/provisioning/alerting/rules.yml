@@ -781,7 +781,7 @@ groups:
             datasourceUid: "loki"
             model:
               refId: "A"
-              expr: "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection|(connection reset by peer|broken pipe).*Error while handling TCP connection` [5m]))"
+              expr: "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection|(connection reset by peer|broken pipe).*Error while handling TCP connection|\\] app=psql ` [5m]))"
               queryType: "instant"
           - refId: "C"
             datasourceUid: "__expr__"
@@ -795,7 +795,7 @@ groups:
                     params: [0]
         noDataState: "OK"
         execErrState: "Error"
-        for: "0s"
+        for: "2m"
         annotations:
           summary_es: "{{ $labels.container }} en {{ $labels.vm }} registró {{ with $values.A }}{{ humanize .Value }}{{ end }} líneas de error en 5 minutos: búsquelas en Grafana, Explore, Loki"
           summary_en: "{{ $labels.container }} on {{ $labels.vm }} logged {{ with $values.A }}{{ humanize .Value }}{{ end }} error lines in 5 minutes: look them up in Grafana, Explore, Loki"
