@@ -86,7 +86,7 @@ groups:
             datasourceUid: "mimir"
             model:
               refId: "A"
-              expr: "predict_linear(node_filesystem_avail_bytes[6h], 86400)"
+              expr: "predict_linear(node_filesystem_avail_bytes[6h], 86400) and node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.4"
               instant: true
               range: false
           - refId: "C"
