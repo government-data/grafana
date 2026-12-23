@@ -876,7 +876,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Lago (datos)"
+                "value": "qd-lake (capas de la plataforma)"
               }
             ]
           },
@@ -921,7 +921,7 @@
           "sort": "desc"
         }
       },
-      "description": "Cada bucket del lago, los últimos 7 días: el lago de datos (los datasets, sus cortes y resultados, y los metadatos del catálogo Iceberg de RustFS, que no se listan por S3) y los almacenes de los módulos (registros de Loki, métricas de Mimir). Tamaño lógico, versiones anteriores incluidas, según el escáner de RustFS."
+      "description": "Cada bucket del lago, los últimos 7 días, por su nombre: cada bucket de capas (qd-lake, el de la plataforma, y los que se marcaron para capas: los datasets, sus cortes y resultados, y los metadatos del catálogo Iceberg de RustFS, que no se listan por S3), los demás buckets de datos y los almacenes de los módulos (registros de Loki, métricas de Mimir). Tamaño lógico, versiones anteriores incluidas, según el escáner de RustFS."
     },
     {
       "id": 12,
