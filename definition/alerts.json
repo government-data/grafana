@@ -305,7 +305,7 @@
           "qd_alert": "errors_logged",
           "severity": "warning",
           "datasource": "loki",
-          "expr": "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection|(connection reset by peer|broken pipe).*Error while handling TCP connection|\\] app=psql ` [5m]))",
+          "expr": "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection|(connection reset by peer|broken pipe).*Error while handling TCP connection|\\] app=psql |Scanner cycle completed without a durable data usage snapshot|could not certify complete usage` [5m]))",
           "above": 0,
           "for": "2m",
           "values": {
