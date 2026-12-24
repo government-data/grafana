@@ -327,6 +327,22 @@
           }
         },
         {
+          "uid": "qd-file-structure-changed",
+          "title": "file_structure_changed",
+          "qd_alert": "file_structure_changed",
+          "severity": "warning",
+          "datasource": "loki",
+          "expr": "sum by (vm, source, series, file, error, cause) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"a file's structure changed` | json source=\"source\", series=\"series\", file=\"file\", error=\"error\", cause=\"cause\" | __error__=\"\" [15m]))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "cause": "{{ with $labels.cause }}: {{ . }}{{ end }}",
+            "file": "{{ $labels.file }}",
+            "source": "{{ $labels.source }}",
+            "series": "{{ $labels.series }}"
+          }
+        },
+        {
           "uid": "qd-mail-failed",
           "title": "mail_failed",
           "qd_alert": "mail_failed",
