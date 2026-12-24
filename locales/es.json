@@ -22,6 +22,7 @@
       "trino_gc_high": "Trino ({{role}}) en {{vm}} pasa {{share}} de su tiempo en la recolección de basura, más de {{limit}}, desde hace 10 minutos: su heap se queda corto para la carga",
       "errors_logged": "{{container}} en {{vm}} registró {{count}} líneas de error en 5 minutos: búsquelas en Grafana, Explore, Loki",
       "cut_failed": "Falló el corte {{cut}} de {{dataset}}{{error}}{{cause}}. Vea el tablero «Logs por ejecución» en Grafana",
+      "file_structure_changed": "El archivo {{file}} de la fuente {{source}} (conjunto {{series}}) cambió de estructura{{cause}}. Calidad no lo carga hasta que alguien acepte el cambio o descarte el archivo en la página de la fuente («Archivos, conjuntos y tablas»)",
       "mail_failed": "No se enviaron correos a {{count}} destinatarios en 15 minutos (campaña {{campaign}}, motivo {{reason}}). Revise Configuración → Correo y las entregas de la campaña",
       "mail": {
         "language": "Español",

@@ -836,6 +836,39 @@ groups:
           qd_alert: "cut_failed"
           severity: "warning"
         isPaused: false
+      - uid: "qd-file-structure-changed"
+        title: "file_structure_changed"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "loki"
+            model:
+              refId: "A"
+              expr: "sum by (vm, source, series, file, error, cause) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"a file's structure changed` | json source=\"source\", series=\"series\", file=\"file\", error=\"error\", cause=\"cause\" | __error__=\"\" [15m]))"
+              queryType: "instant"
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "El archivo {{ $labels.file }} de la fuente {{ $labels.source }} (conjunto {{ $labels.series }}) cambió de estructura{{ with $labels.cause }}: {{ . }}{{ end }}. Calidad no lo carga hasta que alguien acepte el cambio o descarte el archivo en la página de la fuente («Archivos, conjuntos y tablas»)"
+          summary_en: "The file {{ $labels.file }} of the source {{ $labels.source }} (set {{ $labels.series }}) changed structure{{ with $labels.cause }}: {{ . }}{{ end }}. Quality does not load it until someone accepts the change or discards the file on the source's page (“Files, sets and tables”)"
+        labels:
+          qd_alert: "file_structure_changed"
+          severity: "warning"
+        isPaused: false
       - uid: "qd-mail-failed"
         title: "mail_failed"
         condition: "C"
