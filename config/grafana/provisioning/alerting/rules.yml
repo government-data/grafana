@@ -449,6 +449,74 @@ groups:
           qd_alert: "clock_offset"
           severity: "warning"
         isPaused: false
+      - uid: "qd-clock-skew"
+        title: "clock_skew"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "abs(qd_machine_clock_offset_seconds)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [2]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "2m"
+        annotations:
+          summary_es: "El reloj de {{ $labels.vm }} difiere {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s del del maestro (más de 2 s): el lago rechaza las tablas escritas con un minuto de diferencia; revisa su servicio de hora"
+          summary_en: "The clock of {{ $labels.vm }} is {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s off the master's (more than 2 s): the lake refuses tables written a minute off; check its time service"
+        labels:
+          qd_alert: "clock_skew"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-clock-skew-critical"
+        title: "clock_skew_critical"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "abs(qd_machine_clock_offset_seconds)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [30]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "1m"
+        annotations:
+          summary_es: "El reloj de {{ $labels.vm }} difiere {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s del del maestro (más de 30 s): el lago rechaza las tablas escritas con un minuto de diferencia; revisa su servicio de hora"
+          summary_en: "The clock of {{ $labels.vm }} is {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s off the master's (more than 30 s): the lake refuses tables written a minute off; check its time service"
+        labels:
+          qd_alert: "clock_skew"
+          severity: "critical"
+        isPaused: false
       - uid: "qd-certificate-expiring"
         title: "certificate_expiring"
         condition: "C"

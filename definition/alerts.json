@@ -179,6 +179,32 @@
           }
         },
         {
+          "uid": "qd-clock-skew",
+          "title": "clock_skew",
+          "qd_alert": "clock_skew",
+          "severity": "warning",
+          "expr": "abs(qd_machine_clock_offset_seconds)",
+          "above": 2,
+          "for": "2m",
+          "values": {
+            "offset": "{{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s",
+            "limit": "2 s"
+          }
+        },
+        {
+          "uid": "qd-clock-skew-critical",
+          "title": "clock_skew_critical",
+          "qd_alert": "clock_skew",
+          "severity": "critical",
+          "expr": "abs(qd_machine_clock_offset_seconds)",
+          "above": 30,
+          "for": "1m",
+          "values": {
+            "offset": "{{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s",
+            "limit": "30 s"
+          }
+        },
+        {
           "uid": "qd-certificate-expiring",
           "title": "certificate_expiring",
           "qd_alert": "certificate_expiring",
