@@ -369,6 +369,22 @@
           }
         },
         {
+          "uid": "qd-load-anomaly",
+          "title": "load_anomaly",
+          "qd_alert": "load_anomaly",
+          "severity": "warning",
+          "datasource": "loki",
+          "expr": "sum by (vm, source, table, dataset, cut, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "source": "{{ $labels.source }}",
+            "table": "{{ $labels.table }}",
+            "loaded": "{{ $labels.loaded }}",
+            "expected": "{{ with $labels.expected_high }} [{{ $labels.expected_low }}–{{ . }}]{{ end }}"
+          }
+        },
+        {
           "uid": "qd-mail-failed",
           "title": "mail_failed",
           "qd_alert": "mail_failed",

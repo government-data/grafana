@@ -24,6 +24,7 @@
       "errors_logged": "{{container}} on {{vm}} logged {{count}} error lines in 5 minutes: look them up in Grafana, Explore, Loki",
       "cut_failed": "The cut {{cut}} of {{dataset}} failed{{error}}{{cause}}. See the “Logs por ejecución” dashboard in Grafana",
       "file_structure_changed": "The file {{file}} of the source {{source}} (set {{series}}) changed structure{{cause}}. Quality does not load it until someone accepts the change or discards the file on the source's page (“Files, sets and tables”)",
+      "load_anomaly": "The load of {{table}} (source {{source}}) for the cut {{cut}} of {{dataset}} brought {{loaded}} rows, out of the expected range{{expected}}. Accept or dismiss it on the source's page (“Load monitoring”)",
       "mail_failed": "E-mails to {{count}} recipients were not sent in 15 minutes (campaign {{campaign}}, reason {{reason}}). Check Settings → Mail and the campaign's deliveries",
       "mail": {
         "language": "English",
