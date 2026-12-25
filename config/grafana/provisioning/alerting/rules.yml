@@ -948,7 +948,7 @@ groups:
             datasourceUid: "loki"
             model:
               refId: "A"
-              expr: "sum by (vm, source, table, dataset, cut, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))"
+              expr: "sum by (vm, source, table, dataset, cut, measure, value, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", measure=\"measure\", value=\"value\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))"
               queryType: "instant"
           - refId: "C"
             datasourceUid: "__expr__"
@@ -964,8 +964,8 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "La carga de {{ $labels.table }} (fuente {{ $labels.source }}) del corte {{ $labels.cut }} de {{ $labels.dataset }} trajo {{ $labels.loaded }} filas, fuera de lo esperado{{ with $labels.expected_high }} [{{ $labels.expected_low }}–{{ . }}]{{ end }}. Aceptarla o descartarla en la página de la fuente («Seguimiento de cargas»)"
-          summary_en: "The load of {{ $labels.table }} (source {{ $labels.source }}) for the cut {{ $labels.cut }} of {{ $labels.dataset }} brought {{ $labels.loaded }} rows, out of the expected range{{ with $labels.expected_high }} [{{ $labels.expected_low }}–{{ . }}]{{ end }}. Accept or dismiss it on the source's page (“Load monitoring”)"
+          summary_es: "La carga de {{ $labels.table }} (fuente {{ $labels.source }}) del corte {{ $labels.cut }} de {{ $labels.dataset }} {{ if eq $labels.measure \"rejected_share\" }}rechazó {{ humanizePercentage $labels.value }} de sus filas{{ else if eq $labels.measure \"duration\" }}tardó {{ $labels.value }} ms{{ else }}trajo {{ $labels.loaded }} filas{{ end }}, fuera de lo esperado{{ with $labels.expected_high }} [{{ if eq $labels.measure \"rejected_share\" }}{{ humanizePercentage $labels.expected_low }}–{{ humanizePercentage . }}{{ else }}{{ $labels.expected_low }}–{{ . }}{{ if eq $labels.measure \"duration\" }} ms{{ end }}{{ end }}]{{ end }}. Aceptarla o descartarla en la página de la fuente («Seguimiento de cargas»)"
+          summary_en: "The load of {{ $labels.table }} (source {{ $labels.source }}) for the cut {{ $labels.cut }} of {{ $labels.dataset }} {{ if eq $labels.measure \"rejected_share\" }}rejected {{ humanizePercentage $labels.value }} of its rows{{ else if eq $labels.measure \"duration\" }}took {{ $labels.value }} ms{{ else }}brought {{ $labels.loaded }} rows{{ end }}, out of the expected range{{ with $labels.expected_high }} [{{ if eq $labels.measure \"rejected_share\" }}{{ humanizePercentage $labels.expected_low }}–{{ humanizePercentage . }}{{ else }}{{ $labels.expected_low }}–{{ . }}{{ if eq $labels.measure \"duration\" }} ms{{ end }}{{ end }}]{{ end }}. Accept or dismiss it on the source's page (“Load monitoring”)"
         labels:
           qd_alert: "load_anomaly"
           severity: "warning"
