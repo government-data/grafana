@@ -374,14 +374,16 @@
           "qd_alert": "load_anomaly",
           "severity": "warning",
           "datasource": "loki",
-          "expr": "sum by (vm, source, table, dataset, cut, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))",
+          "expr": "sum by (vm, source, table, dataset, cut, measure, value, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", measure=\"measure\", value=\"value\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))",
           "above": 0,
           "for": "0s",
           "values": {
             "source": "{{ $labels.source }}",
             "table": "{{ $labels.table }}",
             "loaded": "{{ $labels.loaded }}",
-            "expected": "{{ with $labels.expected_high }} [{{ $labels.expected_low }}–{{ . }}]{{ end }}"
+            "value": "{{ $labels.value }}",
+            "share": "{{ humanizePercentage $labels.value }}",
+            "expected": "{{ with $labels.expected_high }} [{{ if eq $labels.measure \"rejected_share\" }}{{ humanizePercentage $labels.expected_low }}–{{ humanizePercentage . }}{{ else }}{{ $labels.expected_low }}–{{ . }}{{ if eq $labels.measure \"duration\" }} ms{{ end }}{{ end }}]{{ end }}"
           }
         },
         {
