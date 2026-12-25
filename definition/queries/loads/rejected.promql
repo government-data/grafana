@@ -1,0 +1,2 @@
+label_replace(max(qd_load_rows{source=~"$source",table="$load_table",kind="read"}), "kind", "1-read", "", "")
+or label_replace(max(qd_load_rows{source=~"$source",table="$load_table",kind="rejected"}), "kind", "2-rejected", "", "")

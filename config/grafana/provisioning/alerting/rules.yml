@@ -937,6 +937,39 @@ groups:
           qd_alert: "file_structure_changed"
           severity: "warning"
         isPaused: false
+      - uid: "qd-load-anomaly"
+        title: "load_anomaly"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "loki"
+            model:
+              refId: "A"
+              expr: "sum by (vm, source, table, dataset, cut, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))"
+              queryType: "instant"
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "La carga de {{ $labels.table }} (fuente {{ $labels.source }}) del corte {{ $labels.cut }} de {{ $labels.dataset }} trajo {{ $labels.loaded }} filas, fuera de lo esperado{{ with $labels.expected_high }} [{{ $labels.expected_low }}–{{ . }}]{{ end }}. Acéptela o descártela en la página de la fuente («Seguimiento de cargas»)"
+          summary_en: "The load of {{ $labels.table }} (source {{ $labels.source }}) for the cut {{ $labels.cut }} of {{ $labels.dataset }} brought {{ $labels.loaded }} rows, out of the expected range{{ with $labels.expected_high }} [{{ $labels.expected_low }}–{{ . }}]{{ end }}. Accept or dismiss it on the source's page (“Load monitoring”)"
+        labels:
+          qd_alert: "load_anomaly"
+          severity: "warning"
+        isPaused: false
       - uid: "qd-mail-failed"
         title: "mail_failed"
         condition: "C"
