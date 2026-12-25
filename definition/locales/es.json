@@ -96,7 +96,7 @@
   "run-logs.lines": "Líneas de la ejecución, en orden",
   "run-logs.lines_per_service": "Líneas por servicio",
   "run-logs.matching": "Cómo se usa",
-  "run-logs.matching.text": "Elija una ejecución en **Ejecuciones** (clic en su identificador) o escriba arriba su **Id de la ejecución**; **Dataset** y **Corte** acotan la lista (por ejemplo `asesores` y `2026-12-08`). Debajo, primero **por qué falló** (las líneas de fallo de quality, del runner y del corte, con el mensaje del motor), luego **todas las líneas de la ejecución en orden** en quality, el orquestador y el runner, y las **consultas de Trino** que lanzó (su id sirve para buscarla en Trino). Solo las líneas que nombran la ejecución en su campo `run`: sin el ruido de Traefik ni del propio módulo de observabilidad. **Id de la petición** (`request_id`) muestra las líneas de una petición en cualquier servicio.",
+  "run-logs.matching.text": "Elegir una ejecución en **Ejecuciones** (clic en su identificador) o escribir arriba su **Id de la ejecución**; **Dataset** y **Corte** acotan la lista (por ejemplo `asesores` y `2026-12-08`). Debajo, primero **por qué falló** (las líneas de fallo de quality, del runner y del corte, con el mensaje del motor), luego **todas las líneas de la ejecución en orden** en quality, el orquestador y el runner, y las **consultas de Trino** que lanzó (su id sirve para buscarla en Trino). Solo las líneas que nombran la ejecución en su campo `run`: sin el ruido de Traefik ni del propio módulo de observabilidad. **Id de la petición** (`request_id`) muestra las líneas de una petición en cualquier servicio.",
   "run-logs.open_run": "Ver esta ejecución",
   "run-logs.outcome.done": "Terminada",
   "run-logs.outcome.failed": "Falló",
