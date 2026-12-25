@@ -1,1 +1,1 @@
-max(qd_load_duration_seconds{source=~"$source",table="$load_table"})
+max by (table) (qd_load_duration_seconds{source=~"$source",table=~"$load_table"})

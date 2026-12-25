@@ -1,3 +1,3 @@
-label_replace(max(qd_load_rows{source=~"$source",table="$load_table",kind="loaded"}), "kind", "1-loaded", "", "")
-or label_replace(max(qd_load_expected_low{source=~"$source",table="$load_table"}), "kind", "2-low", "", "")
-or label_replace(max(qd_load_expected_high{source=~"$source",table="$load_table"}), "kind", "3-high", "", "")
+label_replace(max(qd_load_rows{source=~"$source",table=~"$load_table",kind="loaded"}), "kind", "1-loaded", "", "")
+or label_replace(max(qd_load_expected_low{source=~"$source",table=~"$load_table"}), "kind", "2-low", "", "")
+or label_replace(max(qd_load_expected_high{source=~"$source",table=~"$load_table"}), "kind", "3-high", "", "")

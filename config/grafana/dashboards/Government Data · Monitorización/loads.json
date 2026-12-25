@@ -108,7 +108,7 @@
       "title": "Filas cargadas y rango esperado",
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 16,
         "x": 0,
         "y": 8
       },
@@ -123,7 +123,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "label_replace(max(qd_load_rows{source=~\"$source\",table=\"$load_table\",kind=\"loaded\"}), \"kind\", \"1-loaded\", \"\", \"\")\nor label_replace(max(qd_load_expected_low{source=~\"$source\",table=\"$load_table\"}), \"kind\", \"2-low\", \"\", \"\")\nor label_replace(max(qd_load_expected_high{source=~\"$source\",table=\"$load_table\"}), \"kind\", \"3-high\", \"\", \"\")",
+          "expr": "label_replace(max(qd_load_rows{source=~\"$source\",table=~\"$load_table\",kind=\"loaded\"}), \"kind\", \"1-loaded\", \"\", \"\")\nor label_replace(max(qd_load_expected_low{source=~\"$source\",table=~\"$load_table\"}), \"kind\", \"2-low\", \"\", \"\")\nor label_replace(max(qd_load_expected_high{source=~\"$source\",table=~\"$load_table\"}), \"kind\", \"3-high\", \"\", \"\")",
           "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
@@ -215,8 +215,8 @@
       "title": "Fuera de rango",
       "gridPos": {
         "h": 8,
-        "w": 4,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 8
       },
       "datasource": {
@@ -230,7 +230,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "max(qd_load_anomaly{source=~\"$source\",table=\"$load_table\"})",
+          "expr": "max(qd_load_anomaly{source=~\"$source\",table=~\"$load_table\"})",
           "range": true,
           "refId": "A"
         }
@@ -285,9 +285,9 @@
       "title": "Filas leídas y rechazadas",
       "gridPos": {
         "h": 8,
-        "w": 4,
-        "x": 16,
-        "y": 8
+        "w": 12,
+        "x": 0,
+        "y": 16
       },
       "datasource": {
         "type": "prometheus",
@@ -300,7 +300,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "label_replace(max(qd_load_rows{source=~\"$source\",table=\"$load_table\",kind=\"read\"}), \"kind\", \"1-read\", \"\", \"\")\nor label_replace(max(qd_load_rows{source=~\"$source\",table=\"$load_table\",kind=\"rejected\"}), \"kind\", \"2-rejected\", \"\", \"\")",
+          "expr": "label_replace(max(qd_load_rows{source=~\"$source\",table=~\"$load_table\",kind=\"read\"}), \"kind\", \"1-read\", \"\", \"\")\nor label_replace(max(qd_load_rows{source=~\"$source\",table=~\"$load_table\",kind=\"rejected\"}), \"kind\", \"2-rejected\", \"\", \"\")",
           "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
@@ -372,9 +372,9 @@
       "title": "Duración de la carga",
       "gridPos": {
         "h": 8,
-        "w": 4,
-        "x": 20,
-        "y": 8
+        "w": 12,
+        "x": 12,
+        "y": 16
       },
       "datasource": {
         "type": "prometheus",
@@ -387,7 +387,8 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "max(qd_load_duration_seconds{source=~\"$source\",table=\"$load_table\"})",
+          "expr": "max by (table) (qd_load_duration_seconds{source=~\"$source\",table=~\"$load_table\"})",
+          "legendFormat": "{{table}}",
           "range": true,
           "refId": "A"
         }

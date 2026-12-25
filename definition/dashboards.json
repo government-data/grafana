@@ -1131,7 +1131,7 @@
               "type": "timeseries",
               "style": "lines",
               "title": "loads.rows",
-              "w": 12,
+              "w": 16,
               "h": 8,
               "promql": "rows.promql",
               "unit": "short",
@@ -1156,7 +1156,7 @@
             {
               "type": "stat",
               "title": "loads.anomaly",
-              "w": 4,
+              "w": 8,
               "h": 8,
               "promql": "anomaly.promql",
               "graph": true,
@@ -1181,7 +1181,7 @@
               "type": "timeseries",
               "style": "lines",
               "title": "loads.rejected",
-              "w": 4,
+              "w": 12,
               "h": 8,
               "promql": "rejected.promql",
               "unit": "short",
@@ -1200,14 +1200,15 @@
               "type": "timeseries",
               "style": "lines",
               "title": "loads.duration",
-              "w": 4,
+              "w": 12,
               "h": 8,
               "promql": "duration.promql",
               "unit": "s",
               "decimals": 0,
               "description": [
                 "loads.duration_note"
-              ]
+              ],
+              "legend": "{{table}}"
             }
           ]
         }

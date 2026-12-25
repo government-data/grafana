@@ -1,1 +1,1 @@
-max(qd_load_anomaly{source=~"$source",table="$load_table"})
+max(qd_load_anomaly{source=~"$source",table=~"$load_table"})
