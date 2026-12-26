@@ -754,8 +754,8 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "Se perdieron {{ with $values.A }}{{ humanize .Value }}{{ end }} disparos programados en los últimos 15 minutos"
-          summary_en: "{{ with $values.A }}{{ humanize .Value }}{{ end }} scheduled fires were missed in the last 15 minutes"
+          summary_es: "{{ with $values.A }}{{ if eq .Value 1.0 }}Se perdió{{ else }}Se perdieron{{ end }}{{ else }}Se perdieron{{ end }} {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}disparo programado{{ else }}disparos programados{{ end }}{{ else }}disparos programados{{ end }} en los últimos 15 minutos"
+          summary_en: "{{ with $values.A }}{{ humanize .Value }}{{ end }} scheduled {{ with $values.A }}{{ if eq .Value 1.0 }}fire was{{ else }}fires were{{ end }}{{ else }}fires were{{ end }} missed in the last 15 minutes"
         labels:
           qd_alert: "missed_fires"
           severity: "warning"
@@ -865,8 +865,8 @@ groups:
         execErrState: "Error"
         for: "2m"
         annotations:
-          summary_es: "{{ $labels.container }} en {{ $labels.vm }} registró {{ with $values.A }}{{ humanize .Value }}{{ end }} líneas de error en 5 minutos: buscarlas en Grafana, Explore, Loki"
-          summary_en: "{{ $labels.container }} on {{ $labels.vm }} logged {{ with $values.A }}{{ humanize .Value }}{{ end }} error lines in 5 minutes: look them up in Grafana, Explore, Loki"
+          summary_es: "{{ $labels.container }} en {{ $labels.vm }} registró {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}línea{{ else }}líneas{{ end }}{{ else }}líneas{{ end }} de error en 5 minutos: {{ with $values.A }}{{ if eq .Value 1.0 }}buscarla{{ else }}buscarlas{{ end }}{{ else }}buscarlas{{ end }} en Grafana, Explore, Loki"
+          summary_en: "{{ $labels.container }} on {{ $labels.vm }} logged {{ with $values.A }}{{ humanize .Value }}{{ end }} error {{ with $values.A }}{{ if eq .Value 1.0 }}line{{ else }}lines{{ end }}{{ else }}lines{{ end }} in 5 minutes: {{ with $values.A }}{{ if eq .Value 1.0 }}look it up{{ else }}look them up{{ end }}{{ else }}look them up{{ end }} in Grafana, Explore, Loki"
         labels:
           qd_alert: "errors_logged"
           severity: "warning"
@@ -997,8 +997,8 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "No se enviaron correos a {{ with $values.A }}{{ humanize .Value }}{{ end }} destinatarios en 15 minutos (campaña {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, motivo {{ $labels.reason }}). Revisar Configuración → Correo y las entregas de la campaña"
-          summary_en: "E-mails to {{ with $values.A }}{{ humanize .Value }}{{ end }} recipients were not sent in 15 minutes (campaign {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, reason {{ $labels.reason }}). Check Settings → Mail and the campaign's deliveries"
+          summary_es: "No se enviaron correos a {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}destinatario{{ else }}destinatarios{{ end }}{{ else }}destinatarios{{ end }} en 15 minutos (campaña {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, motivo {{ $labels.reason }}). Revisar Configuración → Correo y las entregas de la campaña"
+          summary_en: "E-mails to {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}recipient{{ else }}recipients{{ end }}{{ else }}recipients{{ end }} were not sent in 15 minutes (campaign {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, reason {{ $labels.reason }}). Check Settings → Mail and the campaign's deliveries"
         labels:
           qd_alert: "mail_failed"
           severity: "warning"
