@@ -236,6 +236,18 @@
           "expr": "qd_machine_approved unless on (vm) (up{job=\"host\"} == 1)",
           "above": 0,
           "for": "5m"
+        },
+        {
+          "uid": "qd-observability-silent",
+          "title": "observability_silent",
+          "qd_alert": "observability_silent",
+          "severity": "critical",
+          "expr": "max by (vm) (last_over_time(qd_machine_approved{role=\"app\"}[10h])) unless on () (count(count_over_time(up{job=\"host\"}[3m])) > 0)",
+          "above": 0,
+          "for": "1m",
+          "values": {
+            "limit": "3 min"
+          }
         }
       ]
     },

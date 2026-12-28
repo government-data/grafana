@@ -619,6 +619,40 @@ groups:
           qd_alert: "machine_silent"
           severity: "critical"
         isPaused: false
+      - uid: "qd-observability-silent"
+        title: "observability_silent"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "max by (vm) (last_over_time(qd_machine_approved{role=\"app\"}[10h])) unless on () (count(count_over_time(up{job=\"host\"}[3m])) > 0)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "1m"
+        annotations:
+          summary_es: "Ninguna máquina entrega métricas ni registros a Mimir y Loki desde hace 3 min: revisar el contenedor observability-gate de {{ $labels.vm }} (qd doctor). Mientras tanto no saltan las alertas basadas en registros ni las de las métricas de las máquinas"
+          summary_en: "No machine has delivered metrics or logs to Mimir and Loki for 3 min: check the observability-gate container on {{ $labels.vm }} (qd doctor). Meanwhile no log-based alert nor any alert on the machines' metrics can fire"
+        labels:
+          qd_alert: "observability_silent"
+          severity: "critical"
+        isPaused: false
   - orgId: 1
     name: "orchestrator"
     folder: "Government Data · Máquinas · Machines"

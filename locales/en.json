@@ -13,6 +13,7 @@
       "clock_skew": "The clock of {{vm}} is {{offset}} off the master's (more than {{limit}}): the lake refuses tables written a minute off; check its time service",
       "certificate_expiring": "The certificate of {{vm}} expires in {{left}}",
       "machine_silent": "No data from {{vm}}: it sends no metrics",
+      "observability_silent": "No machine has delivered metrics or logs to Mimir and Loki for {{limit}}: check the observability-gate container on {{vm}} (qd doctor). Meanwhile no log-based alert nor any alert on the machines' metrics can fire",
       "alerting_heartbeat": "Grafana's alerting works",
       "metrics_unavailable": "Metrics not available: Grafana cannot evaluate rule {{rule}}",
       "runner_silent": "Runs of {{engine}} {{line}} are queued and no runner of that line is live",
