@@ -13,6 +13,7 @@
       "clock_skew": "El reloj de {{vm}} difiere {{offset}} del del maestro (más de {{limit}}): el lago rechaza las tablas escritas con un minuto de diferencia; revisar su servicio de hora",
       "certificate_expiring": "El certificado de {{vm}} vence en {{left}}",
       "machine_silent": "Sin datos de {{vm}}: no envía sus métricas",
+      "observability_silent": "Ninguna máquina entrega métricas ni registros a Mimir y Loki desde hace {{limit}}: revisar el contenedor observability-gate de {{vm}} (qd doctor). Mientras tanto no saltan las alertas basadas en registros ni las de las métricas de las máquinas",
       "alerting_heartbeat": "Las alertas de Grafana funcionan",
       "metrics_unavailable": "Métricas no disponibles: Grafana no puede evaluar la regla {{rule}}",
       "runner_silent": "Hay ejecuciones de {{engine}} {{line}} en cola y ningún runner de esa línea está vivo",
