@@ -16,3 +16,7 @@ datasources:
       httpMethod: POST
       # Alloy's scrape interval.
       timeInterval: 30s
+      # Mimir's ruler holds no rules (the module's alerts are Grafana's):
+      # Alerting does not probe it nor list it as a rules source (a 404 of
+      # `__grafana_alerting_ruler_probe__` on every dashboard and rules page).
+      manageAlerts: false
