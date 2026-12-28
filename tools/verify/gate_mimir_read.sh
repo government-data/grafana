@@ -76,7 +76,7 @@ cert worker ca "/O=qd/OU=worker/CN=worker-1" "DNS:worker-1"
 cert stranger other "/O=qd/OU=app/CN=$CORE" "DNS:$CORE"
 # The module's machine copy, as the agent writes it for uid 10001.
 mkdir -p "$D/machine" "$D/gate"
-cp "$ROOT/config/gate/entrypoint.sh" "$ROOT/config/gate/gate.yml" "$ROOT/config/gate/revoked.sh" "$ROOT/config/gate/grafana.yml" "$D/gate/"
+cp "$ROOT/config/gate/entrypoint.sh" "$ROOT/config/gate/gate.yml" "$ROOT/config/gate/revoked.sh" "$ROOT/config/gate/health.sh" "$ROOT/config/gate/grafana.yml" "$D/gate/"
 cp "$D/ca.crt" "$D/machine/ca.crt"
 cp "$D/app.pem" "$D/machine/machine.pem"
 chmod -R a+rX "$D"

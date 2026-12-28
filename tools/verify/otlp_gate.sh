@@ -64,7 +64,7 @@ cert renewed ca "/O=qd/OU=lake/CN=lake-1" "DNS:lake-1"
 cert updater ca "/O=qd/OU=updater/CN=updater" "DNS:updater"
 cert stranger other "/O=qd/OU=lake/CN=lake-1" "DNS:lake-1"
 mkdir -p "$D/machine" "$D/gate" "$D/alloy"
-cp "$ROOT/config/gate/otlp-entrypoint.sh" "$ROOT/config/gate/otlp.yml" "$ROOT/config/gate/revoked.sh" "$D/gate/"
+cp "$ROOT/config/gate/otlp-entrypoint.sh" "$ROOT/config/gate/otlp.yml" "$ROOT/config/gate/revoked.sh" "$ROOT/config/gate/health.sh" "$D/gate/"
 cp "$D/ca.crt" "$D/machine/ca.crt"
 cp "$D/lake.pem" "$D/machine/machine.pem"
 cat >"$D/alloy/config.alloy" <<'ALLOY'

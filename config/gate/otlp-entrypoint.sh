@@ -16,6 +16,12 @@
 #                 machine does.
 #   revokedcheck  127.0.0.1:9449 on the host's loopback: the check `revoked`
 #                 asks; forwarded headers trusted there alone.
+#   health        127.0.0.1:9450 on the host's loopback: the healthcheck's
+#                 (`otlp-entrypoint.sh health`, health.sh), passed to Alloy's
+#                 receiver with no access log line (otlp.yml). A gate that
+#                 stops answering there, or whose watcher is gone, is killed
+#                 by its healthcheck after a minute and started again by
+#                 Docker.
 # When the agent renews the copy, or the lists change (looked at every
 # QD_GATE_CHECK_EVERY seconds), the files are written again and Traefik
 # reads them without a restart. The watcher is detached, a child of the
@@ -27,6 +33,15 @@ DYN=${QD_GATE_DYNAMIC:-/run/qd-gate}
 EVERY=${QD_GATE_CHECK_EVERY:-30}
 WAIT=${QD_GATE_WAIT:-300}
 REVOKED_PORT=${QD_GATE_REVOKED_PORT:-9449}
+HEALTH_PORT=${QD_GATE_HEALTH_PORT:-9450}
+
+# `otlp-entrypoint.sh health` (its copy in the tmpfs, beside health.sh's).
+if [ "${1:-}" = health ]; then
+  # shellcheck source=config/gate/health.sh
+  . "$DYN/health.sh"
+  gate_health "$DYN" otlp-gate "http://127.0.0.1:$HEALTH_PORT/v1/metrics"
+  exit
+fi
 # shellcheck source=config/gate/revoked.sh
 . "${QD_GATE_REVOKED_LIB:-/etc/qd/gate/revoked.sh}"
 
@@ -87,15 +102,21 @@ until present; do
   waited=$((waited + 2))
 done
 mkdir -p "$DYN"
+cp "$0" "$DYN/otlp-entrypoint.sh"
+cp "${QD_GATE_HEALTH_LIB:-/etc/qd/gate/health.sh}" "$DYN/health.sh"
 write
 lists=$(revoked_fingerprint "$SRC")
 revoked_write "$SRC" "$DYN/revoked.yml" "$REVOKED_PORT"
-(watch "$(fingerprint)" "$lists" &)
+(watch "$(fingerprint)" "$lists" &
+  echo $! >"$DYN/watcher.pid")
+# The process the healthcheck kills when it is stuck: this shell, Traefik.
+echo $$ >"$DYN/traefik.pid"
 
 exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
   --entrypoints.otlp.address="$ADDRESS" \
   --entrypoints.revokedcheck.address=127.0.0.1:"$REVOKED_PORT" \
   --entrypoints.revokedcheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
+  --entrypoints.health.address=127.0.0.1:"$HEALTH_PORT" \
   --ping=true --ping.manualRouting=true \
   --log.level="${QD_GATE_LOG_LEVEL:-ERROR}" --log.format=json \
   --accesslog=true --accesslog.format=json \

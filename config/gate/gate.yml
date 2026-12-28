@@ -31,6 +31,12 @@
 # knew) pushes and reads nothing. `mimir-subject` then writes the subject
 # unit alone over that header for `mimir-app-only`.
 #
+#   health (127.0.0.1:9445)  the healthcheck's (health.sh): /loki/ready
+#                 and /mimir/ready passed to their /ready through the
+#                 `health` transport (an upstream that does not answer in 2 s
+#                 is Traefik's 504, so a slow Loki is not taken for a stuck
+#                 gate); no access log line.
+#
 # Loki and Mimir are reached over plain HTTP on the module's own network,
 # which nothing else joins (decision 0019, Open 6).
 # Verified by tools/verify/gate_mimir_read.sh.
@@ -74,8 +80,25 @@ http:
       service: ping@internal
       observability:
         accessLogs: false
+    health-loki:
+      entryPoints: [health]
+      rule: "Path(`/loki/ready`)"
+      middlewares: [health-ready]
+      service: loki-health
+      observability:
+        accessLogs: false
+    health-mimir:
+      entryPoints: [health]
+      rule: "Path(`/mimir/ready`)"
+      middlewares: [health-ready]
+      service: mimir-health
+      observability:
+        accessLogs: false
 
   middlewares:
+    health-ready:
+      replacePath:
+        path: /ready
     # The verified certificate's subject unit alone; a client's own header
     # is removed.
     mimir-subject:
@@ -103,6 +126,22 @@ http:
       loadBalancer:
         servers:
           - url: "http://loki:3100"
+    loki-health:
+      loadBalancer:
+        serversTransport: health
+        servers:
+          - url: "http://loki:3100"
+    mimir-health:
+      loadBalancer:
+        serversTransport: health
+        servers:
+          - url: "http://mimir:9009"
+
+  serversTransports:
+    health:
+      forwardingTimeouts:
+        dialTimeout: 2s
+        responseHeaderTimeout: 2s
 
 tls:
   options:

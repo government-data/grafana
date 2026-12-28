@@ -26,6 +26,12 @@
 #               agent's lists in the machine copy, again when they change):
 #               every push and read refuses a certificate the installation
 #               revoked (sdk decision 0034, second and third amendments).
+#   health      127.0.0.1:9445, the same way: the healthcheck's
+#               (`entrypoint.sh health`, health.sh), passed to Loki's and
+#               Mimir's /ready with no access log line (gate.yml). A gate
+#               that stops answering there, or whose watcher is gone, is
+#               killed by its healthcheck after a minute and started again
+#               by Docker.
 # Traefik reads a certificate's file again when it reads the configuration
 # that names it: when the agent renews the copy (looked at every
 # QD_GATE_CHECK_EVERY seconds), the file is written again. The watcher is
@@ -38,6 +44,16 @@ LAKE_FROM=${QD_GATE_LAKE_STORE:-/etc/qd/gate/lake-store.yml}
 DYN=${QD_GATE_DYNAMIC:-/run/qd-gate}
 EVERY=${QD_GATE_CHECK_EVERY:-30}
 WAIT=${QD_GATE_WAIT:-300}
+HEALTH_PORT=${QD_GATE_HEALTH_PORT:-9445}
+
+# `entrypoint.sh health` (its copy in the tmpfs, beside health.sh's).
+if [ "${1:-}" = health ]; then
+  # shellcheck source=config/gate/health.sh
+  . "$DYN/health.sh"
+  gate_health "$DYN" gate "http://127.0.0.1:$HEALTH_PORT/loki/ready" \
+    "http://127.0.0.1:$HEALTH_PORT/mimir/ready"
+  exit
+fi
 
 REVOKED_PORT=${QD_GATE_REVOKED_PORT:-9448}
 # shellcheck source=config/gate/revoked.sh
@@ -91,12 +107,17 @@ until present; do
   waited=$((waited + 2))
 done
 mkdir -p "$DYN"
+cp "$0" "$DYN/entrypoint.sh"
+cp "${QD_GATE_HEALTH_LIB:-/etc/qd/gate/health.sh}" "$DYN/health.sh"
 cp "$GRAFANA_FROM" "$DYN/.grafana.yml.new"
 mv -f "$DYN/.grafana.yml.new" "$DYN/grafana.yml"
 write
 lists=$(revoked_fingerprint "$SRC")
 revoked_write "$SRC" "$DYN/revoked.yml" "$REVOKED_PORT"
-(watch "$(fingerprint)" "$lists" &)
+(watch "$(fingerprint)" "$lists" &
+  echo $! >"$DYN/watcher.pid")
+# The process the healthcheck kills when it is stuck: this shell, Traefik.
+echo $$ >"$DYN/traefik.pid"
 
 exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
   --entrypoints.mimir.address=:8443 \
@@ -108,6 +129,7 @@ exec traefik --providers.file.directory="$DYN" --providers.file.watch=true \
   --entrypoints.mimircheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
   --entrypoints.revokedcheck.address=127.0.0.1:"$REVOKED_PORT" \
   --entrypoints.revokedcheck.forwardedHeaders.trustedIPs=127.0.0.1/32 \
+  --entrypoints.health.address=127.0.0.1:"$HEALTH_PORT" \
   --ping=true --ping.manualRouting=true \
   --log.level="${QD_GATE_LOG_LEVEL:-ERROR}" --log.format=json \
   --accesslog=true --accesslog.format=json \

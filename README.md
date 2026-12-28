@@ -12,8 +12,9 @@ appears in the menu as _Monitoring_ for whoever holds `observability:View`.
 | `grafana` | master | Dashboards, log search and alerts under `/grafana`; signs people in with the installation's OIDC provider. |
 | `loki` | master | The logs, kept in the lake's store `logs`. |
 | `mimir` | master | The metrics, kept in the lake's store `metrics`. |
-| `gate` | master | Traefik: every machine's pushes to `loki.<internal>` and `mimir.<internal>`; Mimir reads for role `app` only; the `/grafana` route in front of Grafana, which sends a first sign-in Grafana lost to a race through the sign-in again. |
+| `gate` | master | Traefik: every machine's pushes to `loki.<internal>` and `mimir.<internal>`; Mimir reads for role `app` only; the `/grafana` route in front of Grafana, which sends a first sign-in Grafana lost to a race through the sign-in again. Its healthcheck asks Loki's and Mimir's `/ready` through it; stuck (no answer, or its watcher gone) it is killed and Docker starts it again. |
 | `alloy` | every machine | Host metrics, every compose container's logs, and the metrics of containers labelled `qd.metrics.port`. |
+| `otlp-gate` | every machine | Traefik in front of Alloy's OTLP receiver (revoked certificates refused); the same healthcheck through it to the receiver. |
 | `prepare` | master, once per start | Writes Loki's and Mimir's configuration with their stores' keys. |
 
 Every image is a third-party one mirrored by digest into the module's ECR
