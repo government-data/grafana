@@ -48,7 +48,7 @@
           "title": "disk_filling",
           "qd_alert": "disk_filling",
           "severity": "warning",
-          "expr": "predict_linear(node_filesystem_avail_bytes[6h], 86400)",
+          "expr": "predict_linear(node_filesystem_avail_bytes[6h], 86400) and node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.4",
           "below": 0,
           "for": "30m"
         },
@@ -179,6 +179,32 @@
           }
         },
         {
+          "uid": "qd-clock-skew",
+          "title": "clock_skew",
+          "qd_alert": "clock_skew",
+          "severity": "warning",
+          "expr": "abs(qd_machine_clock_offset_seconds)",
+          "above": 2,
+          "for": "2m",
+          "values": {
+            "offset": "{{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s",
+            "limit": "2 s"
+          }
+        },
+        {
+          "uid": "qd-clock-skew-critical",
+          "title": "clock_skew_critical",
+          "qd_alert": "clock_skew",
+          "severity": "critical",
+          "expr": "abs(qd_machine_clock_offset_seconds)",
+          "above": 30,
+          "for": "1m",
+          "values": {
+            "offset": "{{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s",
+            "limit": "30 s"
+          }
+        },
+        {
           "uid": "qd-certificate-expiring",
           "title": "certificate_expiring",
           "qd_alert": "certificate_expiring",
@@ -210,6 +236,18 @@
           "expr": "qd_machine_approved unless on (vm) (up{job=\"host\"} == 1)",
           "above": 0,
           "for": "5m"
+        },
+        {
+          "uid": "qd-observability-silent",
+          "title": "observability_silent",
+          "qd_alert": "observability_silent",
+          "severity": "critical",
+          "expr": "max by (vm) (last_over_time(qd_machine_approved{role=\"app\"}[10h])) unless on () (count(count_over_time(up{job=\"host\"}[3m])) > 0)",
+          "above": 0,
+          "for": "1m",
+          "values": {
+            "limit": "3 min"
+          }
         }
       ]
     },
@@ -305,9 +343,9 @@
           "qd_alert": "errors_logged",
           "severity": "warning",
           "datasource": "loki",
-          "expr": "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection` [5m]))",
+          "expr": "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: (mappings|sources)|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection|context canceled.*Error calling |(connection reset by peer|broken pipe).*Error while handling TCP connection|\\] app=psql |Scanner cycle completed without a durable data usage snapshot|could not certify complete usage|observability guard shutdown failed` !~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [5m])) or (sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` |~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [5m])) and sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` |~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [1m])) and sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` |~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [1m] offset 4m)))",
           "above": 0,
-          "for": "0s",
+          "for": "2m",
           "values": {
             "count": "{{ with $values.A }}{{ humanize .Value }}{{ end }}"
           }
@@ -324,6 +362,40 @@
           "values": {
             "error": "{{ with $labels.error }} ({{ . }}){{ end }}",
             "cause": "{{ with $labels.cause }}: {{ . }}{{ end }}"
+          }
+        },
+        {
+          "uid": "qd-file-structure-changed",
+          "title": "file_structure_changed",
+          "qd_alert": "file_structure_changed",
+          "severity": "warning",
+          "datasource": "loki",
+          "expr": "sum by (vm, source, series, file, error, cause) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"a file's structure changed` | json source=\"source\", series=\"series\", file=\"file\", error=\"error\", cause=\"cause\" | __error__=\"\" [15m]))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "cause": "{{ with $labels.cause }}: {{ . }}{{ end }}",
+            "file": "{{ $labels.file }}",
+            "source": "{{ $labels.source }}",
+            "series": "{{ $labels.series }}"
+          }
+        },
+        {
+          "uid": "qd-load-anomaly",
+          "title": "load_anomaly",
+          "qd_alert": "load_anomaly",
+          "severity": "warning",
+          "datasource": "loki",
+          "expr": "sum by (vm, source, table, dataset, cut, measure, value, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", measure=\"measure\", value=\"value\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))",
+          "above": 0,
+          "for": "0s",
+          "values": {
+            "source": "{{ $labels.source }}",
+            "table": "{{ $labels.table }}",
+            "loaded": "{{ $labels.loaded }}",
+            "value": "{{ $labels.value }}",
+            "share": "{{ humanizePercentage $labels.value }}",
+            "expected": "{{ with $labels.expected_high }} [{{ if eq $labels.measure \"rejected_share\" }}{{ humanizePercentage $labels.expected_low }}–{{ humanizePercentage . }}{{ else }}{{ $labels.expected_low }}–{{ . }}{{ if eq $labels.measure \"duration\" }} ms{{ end }}{{ end }}]{{ end }}"
           }
         },
         {

@@ -86,7 +86,7 @@ groups:
             datasourceUid: "mimir"
             model:
               refId: "A"
-              expr: "predict_linear(node_filesystem_avail_bytes[6h], 86400)"
+              expr: "predict_linear(node_filesystem_avail_bytes[6h], 86400) and node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.4"
               instant: true
               range: false
           - refId: "C"
@@ -205,7 +205,7 @@ groups:
         execErrState: "Error"
         for: "30m"
         annotations:
-          summary_es: "El disco del lago {{ $labels.drive }} en {{ $labels.vm }} está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 80 %: amplíe los discos del lago o (un lago de pools) agregue un pool de cuatro máquinas"
+          summary_es: "El disco del lago {{ $labels.drive }} en {{ $labels.vm }} está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 80 %: ampliar los discos del lago o (un lago de pools) agregar un pool de cuatro máquinas"
           summary_en: "Lake disk {{ $labels.drive }} on {{ $labels.vm }} is {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} used, over 80 %: grow the lake's disks, or (a lake of pools) add a pool of four machines"
         labels:
           qd_alert: "lake_disk_filling"
@@ -239,7 +239,7 @@ groups:
         execErrState: "Error"
         for: "30m"
         annotations:
-          summary_es: "El disco del lago {{ $labels.drive }} en {{ $labels.vm }} está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 85 %: amplíe los discos del lago o (un lago de pools) agregue un pool de cuatro máquinas"
+          summary_es: "El disco del lago {{ $labels.drive }} en {{ $labels.vm }} está usado en {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }}, más de 85 %: ampliar los discos del lago o (un lago de pools) agregar un pool de cuatro máquinas"
           summary_en: "Lake disk {{ $labels.drive }} on {{ $labels.vm }} is {{ with $values.A }}{{ humanizePercentage .Value }}{{ end }} used, over 85 %: grow the lake's disks, or (a lake of pools) add a pool of four machines"
         labels:
           qd_alert: "lake_disk_filling"
@@ -449,6 +449,74 @@ groups:
           qd_alert: "clock_offset"
           severity: "warning"
         isPaused: false
+      - uid: "qd-clock-skew"
+        title: "clock_skew"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "abs(qd_machine_clock_offset_seconds)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [2]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "2m"
+        annotations:
+          summary_es: "El reloj de {{ $labels.vm }} difiere {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s del del maestro (más de 2 s): el lago rechaza las tablas escritas con un minuto de diferencia; revisar su servicio de hora"
+          summary_en: "The clock of {{ $labels.vm }} is {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s off the master's (more than 2 s): the lake refuses tables written a minute off; check its time service"
+        labels:
+          qd_alert: "clock_skew"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-clock-skew-critical"
+        title: "clock_skew_critical"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "abs(qd_machine_clock_offset_seconds)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [30]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "1m"
+        annotations:
+          summary_es: "El reloj de {{ $labels.vm }} difiere {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s del del maestro (más de 30 s): el lago rechaza las tablas escritas con un minuto de diferencia; revisar su servicio de hora"
+          summary_en: "The clock of {{ $labels.vm }} is {{ with $values.A }}{{ printf \"%.1f\" .Value }}{{ end }} s off the master's (more than 30 s): the lake refuses tables written a minute off; check its time service"
+        labels:
+          qd_alert: "clock_skew"
+          severity: "critical"
+        isPaused: false
       - uid: "qd-certificate-expiring"
         title: "certificate_expiring"
         condition: "C"
@@ -549,6 +617,40 @@ groups:
           summary_en: "No data from {{ $labels.vm }}: it sends no metrics"
         labels:
           qd_alert: "machine_silent"
+          severity: "critical"
+        isPaused: false
+      - uid: "qd-observability-silent"
+        title: "observability_silent"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "mimir"
+            model:
+              refId: "A"
+              expr: "max by (vm) (last_over_time(qd_machine_approved{role=\"app\"}[10h])) unless on () (count(count_over_time(up{job=\"host\"}[3m])) > 0)"
+              instant: true
+              range: false
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "1m"
+        annotations:
+          summary_es: "Ninguna máquina entrega métricas ni registros a Mimir y Loki desde hace 3 min: revisar el contenedor observability-gate de {{ $labels.vm }} (qd doctor). Mientras tanto no saltan las alertas basadas en registros ni las de las métricas de las máquinas"
+          summary_en: "No machine has delivered metrics or logs to Mimir and Loki for 3 min: check the observability-gate container on {{ $labels.vm }} (qd doctor). Meanwhile no log-based alert nor any alert on the machines' metrics can fire"
+        labels:
+          qd_alert: "observability_silent"
           severity: "critical"
         isPaused: false
   - orgId: 1
@@ -686,8 +788,8 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "Se perdieron {{ with $values.A }}{{ humanize .Value }}{{ end }} disparos programados en los últimos 15 minutos"
-          summary_en: "{{ with $values.A }}{{ humanize .Value }}{{ end }} scheduled fires were missed in the last 15 minutes"
+          summary_es: "{{ with $values.A }}{{ if eq .Value 1.0 }}Se perdió{{ else }}Se perdieron{{ end }}{{ else }}Se perdieron{{ end }} {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}disparo programado{{ else }}disparos programados{{ end }}{{ else }}disparos programados{{ end }} en los últimos 15 minutos"
+          summary_en: "{{ with $values.A }}{{ humanize .Value }}{{ end }} scheduled {{ with $values.A }}{{ if eq .Value 1.0 }}fire was{{ else }}fires were{{ end }}{{ else }}fires were{{ end }} missed in the last 15 minutes"
         labels:
           qd_alert: "missed_fires"
           severity: "warning"
@@ -781,7 +883,7 @@ groups:
             datasourceUid: "loki"
             model:
               refId: "A"
-              expr: "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: mappings|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection` [5m]))"
+              expr: "sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` !~ `table not found: (mappings|sources)|terminating connection due to administrator command|the database system is (shutting down|starting up|not yet accepting connections)|use of closed network connection|context canceled.*Error calling |(connection reset by peer|broken pipe).*Error while handling TCP connection|\\] app=psql |Scanner cycle completed without a durable data usage snapshot|could not certify complete usage|observability guard shutdown failed` !~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [5m])) or (sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` |~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [5m])) and sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` |~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [1m])) and sum by (vm, container) (count_over_time({vm=~\".+\", compose_project!=\"observability\", level=~\"error|fatal\"} !~ `\"msg\":\"(a (scheduled )?cut failed|campaign e-mail failed|v1 mail: )|\"msg\":\"server error\".*\"path\":\"/v1/mail\"` |~ `lookup [^ ]+ on 127\\.0\\.0\\.11:53: (server misbehaving|no such host).*Error while dialing backend|\"status_code\":503,\"error_code\":\"ServiceUnavailable\"|PeriodicReader.ExportError.*status code: 50[234]` [1m] offset 4m)))"
               queryType: "instant"
           - refId: "C"
             datasourceUid: "__expr__"
@@ -795,10 +897,10 @@ groups:
                     params: [0]
         noDataState: "OK"
         execErrState: "Error"
-        for: "0s"
+        for: "2m"
         annotations:
-          summary_es: "{{ $labels.container }} en {{ $labels.vm }} registró {{ with $values.A }}{{ humanize .Value }}{{ end }} líneas de error en 5 minutos: búsquelas en Grafana, Explore, Loki"
-          summary_en: "{{ $labels.container }} on {{ $labels.vm }} logged {{ with $values.A }}{{ humanize .Value }}{{ end }} error lines in 5 minutes: look them up in Grafana, Explore, Loki"
+          summary_es: "{{ $labels.container }} en {{ $labels.vm }} registró {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}línea{{ else }}líneas{{ end }}{{ else }}líneas{{ end }} de error en 5 minutos: {{ with $values.A }}{{ if eq .Value 1.0 }}buscarla{{ else }}buscarlas{{ end }}{{ else }}buscarlas{{ end }} en Grafana, Explore, Loki"
+          summary_en: "{{ $labels.container }} on {{ $labels.vm }} logged {{ with $values.A }}{{ humanize .Value }}{{ end }} error {{ with $values.A }}{{ if eq .Value 1.0 }}line{{ else }}lines{{ end }}{{ else }}lines{{ end }} in 5 minutes: {{ with $values.A }}{{ if eq .Value 1.0 }}look it up{{ else }}look them up{{ end }}{{ else }}look them up{{ end }} in Grafana, Explore, Loki"
         labels:
           qd_alert: "errors_logged"
           severity: "warning"
@@ -830,10 +932,76 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "Falló el corte {{ $labels.cut }} de {{ $labels.dataset }}{{ with $labels.error }} ({{ . }}){{ end }}{{ with $labels.cause }}: {{ . }}{{ end }}. Vea el tablero «Logs por ejecución» en Grafana"
+          summary_es: "Falló el corte {{ $labels.cut }} de {{ $labels.dataset }}{{ with $labels.error }} ({{ . }}){{ end }}{{ with $labels.cause }}: {{ . }}{{ end }}. Ver el tablero «Logs por ejecución» en Grafana"
           summary_en: "The cut {{ $labels.cut }} of {{ $labels.dataset }} failed{{ with $labels.error }} ({{ . }}){{ end }}{{ with $labels.cause }}: {{ . }}{{ end }}. See the “Logs por ejecución” dashboard in Grafana"
         labels:
           qd_alert: "cut_failed"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-file-structure-changed"
+        title: "file_structure_changed"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "loki"
+            model:
+              refId: "A"
+              expr: "sum by (vm, source, series, file, error, cause) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"a file's structure changed` | json source=\"source\", series=\"series\", file=\"file\", error=\"error\", cause=\"cause\" | __error__=\"\" [15m]))"
+              queryType: "instant"
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "El archivo {{ $labels.file }} de la fuente {{ $labels.source }} (conjunto {{ $labels.series }}) cambió de estructura{{ with $labels.cause }}: {{ . }}{{ end }}. Calidad no lo carga hasta que alguien acepte el cambio o descarte el archivo en la página de la fuente («Archivos, conjuntos y tablas»)"
+          summary_en: "The file {{ $labels.file }} of the source {{ $labels.source }} (set {{ $labels.series }}) changed structure{{ with $labels.cause }}: {{ . }}{{ end }}. Quality does not load it until someone accepts the change or discards the file on the source's page (“Files, sets and tables”)"
+        labels:
+          qd_alert: "file_structure_changed"
+          severity: "warning"
+        isPaused: false
+      - uid: "qd-load-anomaly"
+        title: "load_anomaly"
+        condition: "C"
+        data:
+          - refId: "A"
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "loki"
+            model:
+              refId: "A"
+              expr: "sum by (vm, source, table, dataset, cut, measure, value, loaded, expected_low, expected_high) (count_over_time({compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json source=\"source\", table=\"table\", dataset=\"dataset\", cut=\"cut\", measure=\"measure\", value=\"value\", loaded=\"loaded\", expected_low=\"expected_low\", expected_high=\"expected_high\", notify=\"notify\" | __error__=\"\" | notify=~\".*mail.*\" [15m]))"
+              queryType: "instant"
+          - refId: "C"
+            datasourceUid: "__expr__"
+            model:
+              refId: "C"
+              type: "threshold"
+              expression: "A"
+              conditions:
+                - evaluator:
+                    type: "gt"
+                    params: [0]
+        noDataState: "OK"
+        execErrState: "Error"
+        for: "0s"
+        annotations:
+          summary_es: "La carga de {{ $labels.table }} (fuente {{ $labels.source }}) del corte {{ $labels.cut }} de {{ $labels.dataset }} {{ if eq $labels.measure \"rejected_share\" }}rechazó {{ humanizePercentage $labels.value }} de sus filas{{ else if eq $labels.measure \"duration\" }}tardó {{ $labels.value }} ms{{ else }}trajo {{ $labels.loaded }} filas{{ end }}, fuera de lo esperado{{ with $labels.expected_high }} [{{ if eq $labels.measure \"rejected_share\" }}{{ humanizePercentage $labels.expected_low }}–{{ humanizePercentage . }}{{ else }}{{ $labels.expected_low }}–{{ . }}{{ if eq $labels.measure \"duration\" }} ms{{ end }}{{ end }}]{{ end }}. Aceptarla o descartarla en la página de la fuente («Seguimiento de cargas»)"
+          summary_en: "The load of {{ $labels.table }} (source {{ $labels.source }}) for the cut {{ $labels.cut }} of {{ $labels.dataset }} {{ if eq $labels.measure \"rejected_share\" }}rejected {{ humanizePercentage $labels.value }} of its rows{{ else if eq $labels.measure \"duration\" }}took {{ $labels.value }} ms{{ else }}brought {{ $labels.loaded }} rows{{ end }}, out of the expected range{{ with $labels.expected_high }} [{{ if eq $labels.measure \"rejected_share\" }}{{ humanizePercentage $labels.expected_low }}–{{ humanizePercentage . }}{{ else }}{{ $labels.expected_low }}–{{ . }}{{ if eq $labels.measure \"duration\" }} ms{{ end }}{{ end }}]{{ end }}. Accept or dismiss it on the source's page (“Load monitoring”)"
+        labels:
+          qd_alert: "load_anomaly"
           severity: "warning"
         isPaused: false
       - uid: "qd-mail-failed"
@@ -863,8 +1031,8 @@ groups:
         execErrState: "Error"
         for: "0s"
         annotations:
-          summary_es: "No se enviaron correos a {{ with $values.A }}{{ humanize .Value }}{{ end }} destinatarios en 15 minutos (campaña {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, motivo {{ $labels.reason }}). Revise Configuración → Correo y las entregas de la campaña"
-          summary_en: "E-mails to {{ with $values.A }}{{ humanize .Value }}{{ end }} recipients were not sent in 15 minutes (campaign {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, reason {{ $labels.reason }}). Check Settings → Mail and the campaign's deliveries"
+          summary_es: "No se enviaron correos a {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}destinatario{{ else }}destinatarios{{ end }}{{ else }}destinatarios{{ end }} en 15 minutos (campaña {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, motivo {{ $labels.reason }}). Revisar Configuración → Correo y las entregas de la campaña"
+          summary_en: "E-mails to {{ with $values.A }}{{ humanize .Value }}{{ end }} {{ with $values.A }}{{ if eq .Value 1.0 }}recipient{{ else }}recipients{{ end }}{{ else }}recipients{{ end }} were not sent in 15 minutes (campaign {{ if $labels.campaign }}{{ $labels.campaign }}{{ else }}—{{ end }}, reason {{ $labels.reason }}). Check Settings → Mail and the campaign's deliveries"
         labels:
           qd_alert: "mail_failed"
           severity: "warning"

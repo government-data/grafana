@@ -51,6 +51,19 @@
       "query": "label_values(JMX_java_lang_TYPE_Memory_ATTRIBUTE_HeapMemoryUsage_max, vm)",
       "multi": true,
       "repeat": true
+    },
+    "source": {
+      "kind": "query",
+      "datasource": "mimir",
+      "query": "label_values(qd_load_rows, source)",
+      "multi": true
+    },
+    "load_table": {
+      "kind": "query",
+      "datasource": "mimir",
+      "query": "label_values(qd_load_rows{source=~\"$source\"}, table)",
+      "multi": true,
+      "repeat": true
     }
   },
   "dashboards": [
@@ -1073,6 +1086,129 @@
               "w": 24,
               "h": 6,
               "labels": "{qd_alert=~\"certificate_expiring|machine_silent\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "loads",
+      "folder": "folder",
+      "tags": [
+        "government-data",
+        "quality",
+        "loads"
+      ],
+      "time": "now-30d",
+      "variables": [
+        "source",
+        "load_table"
+      ],
+      "panels": [
+        {
+          "type": "alertlist",
+          "title": "loads.alerts",
+          "w": 12,
+          "h": 7,
+          "labels": "{qd_alert=\"load_anomaly\"}"
+        },
+        {
+          "type": "logs",
+          "title": "loads.out_of_range",
+          "w": 12,
+          "h": 7,
+          "logql": "{compose_project=\"quality\", level=\"warn\"} |~ `\"msg\":\"load out of range` | json | line_format `{{ .source }} · {{ .table }} · {{ .dataset }} {{ .cut }} · {{ .loaded }}{{ with .expected_high }} [{{ $.expected_low }}–{{ . }}]{{ end }} · {{ .direction }}{{ if eq .level_shift \"true\" }} · level shift{{ end }}`"
+        },
+        {
+          "type": "row",
+          "title": "loads.row_table",
+          "w": 24,
+          "h": 1,
+          "open": true,
+          "repeat": "load_table",
+          "panels": [
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "loads.rows",
+              "w": 16,
+              "h": 8,
+              "promql": "rows.promql",
+              "unit": "short",
+              "legend": "{{kind}}",
+              "series": {
+                "1-loaded": {
+                  "label": "loads.series.loaded"
+                },
+                "2-low": {
+                  "label": "loads.series.low",
+                  "color": "orange"
+                },
+                "3-high": {
+                  "label": "loads.series.high",
+                  "color": "orange"
+                }
+              },
+              "description": [
+                "loads.rows_note"
+              ]
+            },
+            {
+              "type": "stat",
+              "title": "loads.anomaly",
+              "w": 8,
+              "h": 8,
+              "promql": "anomaly.promql",
+              "graph": true,
+              "unit": "short",
+              "min": 0,
+              "max": 1,
+              "thresholds": [
+                [
+                  null,
+                  "green"
+                ],
+                [
+                  1,
+                  "orange"
+                ]
+              ],
+              "description": [
+                "loads.anomaly_note"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "loads.rejected",
+              "w": 12,
+              "h": 8,
+              "promql": "rejected.promql",
+              "unit": "short",
+              "legend": "{{kind}}",
+              "series": {
+                "1-read": {
+                  "label": "loads.series.read"
+                },
+                "2-rejected": {
+                  "label": "loads.series.rejected",
+                  "color": "red"
+                }
+              }
+            },
+            {
+              "type": "timeseries",
+              "style": "lines",
+              "title": "loads.duration",
+              "w": 12,
+              "h": 8,
+              "promql": "duration.promql",
+              "unit": "s",
+              "decimals": 0,
+              "description": [
+                "loads.duration_note"
+              ],
+              "legend": "{{table}}"
             }
           ]
         }

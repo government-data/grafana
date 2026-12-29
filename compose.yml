@@ -317,6 +317,18 @@ services:
       edge:
         aliases: [observability-gate]
       observability: {}
+    # Traefik passes a request to Loki's and Mimir's /ready on the gate's
+    # loopback, and the watcher lives (config/gate/health.sh, its copy in
+    # the tmpfs). A stuck gate (no answer, the watcher gone) kills its
+    # Traefik after QD_GATE_HUNG_LIMIT checks in a row (6): Docker starts it
+    # again. Docker restarts no unhealthy container by itself. start_period
+    # covers the wait for the machine copy (QD_GATE_WAIT, 300 s).
+    healthcheck:
+      test: ["CMD", "sh", "/run/qd-gate/entrypoint.sh", "health"]
+      interval: 10s
+      timeout: 15s
+      retries: 3
+      start_period: 330s
 
   # On the host's network: it reaches every labelled container's address,
   # whatever its network, and sees the host's interfaces. Its own server is
@@ -394,3 +406,12 @@ services:
       - ${QD_MACHINE_DIR:?set QD_MACHINE_DIR to the module's machine copy}:/run/qd-node:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # Traefik passes a request to Alloy's receiver on the host's loopback
+    # (127.0.0.1:9450), and the watcher lives; stuck, it is killed and
+    # started again, as the master's `gate` (config/gate/health.sh).
+    healthcheck:
+      test: ["CMD", "sh", "/run/qd-gate/otlp-entrypoint.sh", "health"]
+      interval: 10s
+      timeout: 15s
+      retries: 3
+      start_period: 330s

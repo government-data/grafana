@@ -9,6 +9,11 @@
 # Alloy's receiver on the host's loopback (127.0.0.1:4318, plain HTTP),
 # which no container and no other machine reaches.
 #
+# The healthcheck's (health.sh) entry point `health`, 127.0.0.1:9450 on the
+# host's loopback: GET /v1/metrics passed to the same receiver through the
+# `health` transport (2 s), whose 405 says the gate forwards; no access log
+# line.
+#
 # Only POST /v1/metrics: Alloy's receiver keeps metrics alone.
 http:
   routers:
@@ -18,11 +23,27 @@ http:
       tls: {}
       middlewares: [cert-start, revoked]
       service: alloy
+    otlp-health:
+      entryPoints: [health]
+      rule: "Path(`/v1/metrics`)"
+      service: alloy-health
+      observability:
+        accessLogs: false
   services:
     alloy:
       loadBalancer:
         servers:
           - url: "http://127.0.0.1:4318"
+    alloy-health:
+      loadBalancer:
+        serversTransport: health
+        servers:
+          - url: "http://127.0.0.1:4318"
+  serversTransports:
+    health:
+      forwardingTimeouts:
+        dialTimeout: 2s
+        responseHeaderTimeout: 2s
 
 tls:
   options:
